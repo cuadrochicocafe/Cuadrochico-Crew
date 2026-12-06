@@ -144,6 +144,8 @@ a {
 
 .tagline .hand {
   font-size: 1.15rem;
+  /* En pantallas angostas se parte después del «·», nunca entre «todo» y «frío». */
+  white-space: nowrap;
 }
 
 main,
@@ -1517,6 +1519,9 @@ dd {
   padding: 1.25rem;
   max-width: 28rem;
   width: 100%;
+  /* En pantallas bajas (o con el teclado abierto) el diálogo se desplaza en vez de salirse. */
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
 }
 
 .dialog h2 {

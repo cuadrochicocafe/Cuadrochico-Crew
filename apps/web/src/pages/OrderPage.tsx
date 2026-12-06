@@ -16,7 +16,7 @@ import { CancellationPolicy } from '../components/CancellationPolicy';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { CopyButton } from '../components/CopyButton';
 import { Lines } from '../components/Lines';
-import { contactLink, formatInstant, formatLocalDate, STATUS_LABEL } from '../lib';
+import { contactLink, endDot, formatInstant, formatLocalDate, STATUS_LABEL } from '../lib';
 
 export function OrderPage({ settings, code, token }: { settings: Settings; code: string; token: string }) {
   const [state, setState] = useState<
@@ -151,6 +151,20 @@ function ProofSection({
   );
 }
 
+/** "Escríbenos por Instagram" → "escríbenos por Instagram" (solo la primera letra, para seguir la frase). */
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** Qué pasa con el dinero si cancela ahora (antes del plazo siempre se devuelve todo lo pagado). */
+function refundPromise(order: PublicOrder): string {
+  if (order.paidCents <= 0)
+    return order.paymentMethod === 'transfer'
+      ? 'Aún no tenemos registrado ningún pago. Si ya nos transferiste, escríbenos y te lo devolvemos.'
+      : 'Aún no tenemos registrado ningún pago, así que no hay nada que devolver.';
+  return order.paymentMethod === 'mercadopago'
+    ? `Te devolvemos ${formatMXN(order.paidCents)} automáticamente al mismo medio con el que pagaste en Mercado Pago.`
+    : `Te devolvemos ${formatMXN(order.paidCents)} por transferencia; te escribimos para confirmar tu cuenta.`;
+}
+
 export function OrderView({ settings, order, payment, onCancel }: ViewProps) {
   const [dialog, setDialog] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -242,15 +256,18 @@ export function OrderView({ settings, order, payment, onCancel }: ViewProps) {
 
       {(order.status === 'confirmed' || order.status === 'ready') && (
         <p>
-          Te esperamos el {when} {where}.{balance > 0 && ` Al recoger pagas ${formatMXN(balance)}.`}
+          Te esperamos el {when} {where}
+          {endDot(address)}
+          {balance > 0 && ` Al recoger pagas ${formatMXN(balance)}.`}
         </p>
       )}
       {order.status === 'cancelled' && (
         <p>
-          Cancelamos tu pedido. Te mandamos por correo si te corresponde reembolso y por dónde te llega; si
-          tienes dudas,{' '}
+          Cancelamos tu pedido y liberamos el horario.
+          {order.paidCents > 0 && ' Te mandamos por correo cuánto te devolvemos y por dónde.'} Si tienes
+          dudas,{' '}
           <a href={contact.href} target="_blank" rel="noopener noreferrer">
-            {contact.label.toLowerCase()}
+            {lowerFirst(contact.label)}
           </a>
           .
         </p>
@@ -259,7 +276,7 @@ export function OrderView({ settings, order, payment, onCancel }: ViewProps) {
         <p>
           No recibimos el pago a tiempo y se liberó el horario. Puedes hacer un pedido nuevo o{' '}
           <a href={contact.href} target="_blank" rel="noopener noreferrer">
-            {contact.label.toLowerCase()}
+            {lowerFirst(contact.label)}
           </a>
           .
         </p>
@@ -268,13 +285,14 @@ export function OrderView({ settings, order, payment, onCancel }: ViewProps) {
       <section class="card" aria-labelledby="detail-title">
         <h3 id="detail-title">Detalle</h3>
         <p>
-          Entrega: {when} {where}. A nombre de {order.customerName}.
+          Entrega: {when} {where}
+          {endDot(address)} A nombre de {order.customerName}.
         </p>
         <Lines lines={order.quote.lines} />
         <dl class="totals">
           {order.quote.discountCents > 0 && (
             <div>
-              <dt>Descuento ({order.quote.discountPercent} %)</dt>
+              <dt>Descuento ({order.quote.discountPercent}&nbsp;%)</dt>
               <dd>−{formatMXN(order.quote.discountCents)}</dd>
             </div>
           )}
@@ -293,7 +311,10 @@ export function OrderView({ settings, order, payment, onCancel }: ViewProps) {
         </dl>
         <p class="muted small">
           Plan elegido:{' '}
-          {order.paymentPlan === 'full' ? 'liquidar el 100 %' : `anticipo del ${settings.depositPercent} %`}.
+          {order.paymentPlan === 'full'
+            ? 'liquidar el 100\u00a0%'
+            : `anticipo del ${settings.depositPercent}\u00a0%`}
+          .
         </p>
       </section>
 
@@ -306,7 +327,9 @@ export function OrderView({ settings, order, payment, onCancel }: ViewProps) {
         <p>Puedes cancelar hasta el {deadline}.</p>
       )}
 
-      <CancellationPolicy settings={settings} />
+      {(order.status === 'pending_payment' || order.status === 'confirmed') && (
+        <CancellationPolicy settings={settings} />
+      )}
 
       {cancelError && (
         <p class="error" role="alert">
@@ -329,10 +352,7 @@ export function OrderView({ settings, order, payment, onCancel }: ViewProps) {
           onClose={() => setDialog(false)}
         >
           {deadline && <p>Puedes cancelar hasta el {deadline}.</p>}
-          <p>
-            Te devolvemos todo lo que pagaste: si pagaste con Mercado Pago el reembolso es automático; si fue
-            por transferencia, te la devolvemos nosotros.
-          </p>
+          <p>{refundPromise(order)}</p>
           <p>Esta acción no se puede deshacer.</p>
         </ConfirmDialog>
       )}

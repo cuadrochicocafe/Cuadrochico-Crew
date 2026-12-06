@@ -175,7 +175,7 @@ describe('checkout', () => {
       .filter((r) => (r as HTMLInputElement).name === 'date') as HTMLInputElement[];
     expect(dates[0]?.disabled).toBe(true);
     expect(dates[1]?.disabled).toBe(false);
-    expect(document.body.textContent).toContain('Días sin elegir: Ese día no hacemos entregas.');
+    expect(document.body.textContent).toContain('Hay días de la semana en que no hacemos entregas.');
     // La anticipación se explica una sola vez, no también como razón de cada día.
     expect(screen.getAllByText(leadTimeMessage(12, settings))).toHaveLength(1);
     expect(document.body.textContent).not.toMatch(/quedan/i);
@@ -355,7 +355,7 @@ describe('página del pedido', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar pedido' }));
     const dialog = screen.getByRole('dialog');
     expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(dialog.textContent).toContain('el reembolso es automático');
+    expect(dialog.textContent).toContain('Te devolvemos $421 por transferencia');
     expect(dialog.textContent).toContain('Puedes cancelar hasta');
     expect(document.activeElement?.textContent).toBe('No, conservarlo');
     fireEvent.click(screen.getByRole('button', { name: 'Sí, cancelar pedido' }));
