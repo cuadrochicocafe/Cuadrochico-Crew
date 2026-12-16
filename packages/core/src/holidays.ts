@@ -1,7 +1,8 @@
 /**
  * Días de descanso obligatorio en México (Ley Federal del Trabajo, art. 74). Se calculan por año, así que no
  * hay que actualizar ninguna lista. Los que no son oficiales (Jueves y Viernes Santo, 2 de noviembre,
- * 12 de diciembre…) se cierran a mano con `closedDates` en settings.json.
+ * 12 de diciembre…) se cierran en settings.json: `closedEveryYear` para los de cada año (Nochebuena, Fin de año) y
+ * `closedDates` para fechas sueltas.
  */
 
 const pad = (n: number) => String(n).padStart(2, '0');

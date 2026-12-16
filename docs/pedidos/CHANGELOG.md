@@ -4,6 +4,13 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.5.1 · cerrado en Nochebuena y Fin de año
+
+**Para clientes**
+
+- El 24 y el 31 de diciembre ya no se pueden elegir para entregas. Salen en el calendario como feriado
+  («Nochebuena» y «Fin de año»), igual que los feriados oficiales, y se cierran solos cada año.
+
 ## 1.5.0 · el pedido en el POS cuando se prepara
 
 **Para el equipo**

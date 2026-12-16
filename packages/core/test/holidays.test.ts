@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  checkSlot,
+  closedHoliday,
   dayAvailability,
   defaultSettings,
   holidayOn,
@@ -40,7 +42,12 @@ describe('sin entregas en feriados', () => {
   it('el día feriado no tiene horarios y se explica por qué', () => {
     // 1 de febrero de 2027 es lunes: normalmente hay entregas.
     const day = dayAvailability('2027-02-01', now, settings);
-    expect(day).toEqual({ date: '2027-02-01', slots: [], problem: 'holiday' });
+    expect(day).toEqual({
+      date: '2027-02-01',
+      slots: [],
+      problem: 'holiday',
+      holiday: 'Día de la Constitución',
+    });
     expect(slotProblemMessage('holiday', settings)).toMatch(/feriados no hacemos entregas/);
     expect(dayAvailability('2027-02-02', now, settings).problem).toBeUndefined();
   });
@@ -49,5 +56,21 @@ describe('sin entregas en feriados', () => {
     const s = structuredClone(settings);
     s.closeOnHolidays = false;
     expect(dayAvailability('2027-02-01', now, s).problem).toBeUndefined();
+  });
+
+  it('Nochebuena y Fin de año se cierran cada año como feriado', () => {
+    const dec = new Date('2027-12-01T12:00:00-06:00');
+    expect(dayAvailability('2027-12-24', dec, settings)).toEqual({
+      date: '2027-12-24',
+      slots: [],
+      problem: 'holiday',
+      holiday: 'Nochebuena',
+    });
+    expect(dayAvailability('2027-12-31', dec, settings).holiday).toBe('Fin de año');
+    expect(dayAvailability('2027-12-25', dec, settings).holiday).toBe('Navidad');
+    expect(closedHoliday('2027-12-23', settings)).toBeNull();
+    expect(checkSlot('2027-12-24', '12:00', 12, dec, settings)).toBe('holiday');
+    // No dependen de closeOnHolidays: son cierres propios de la barra.
+    expect(closedHoliday('2027-12-31', { ...settings, closeOnHolidays: false })).toBe('Fin de año');
   });
 });

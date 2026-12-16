@@ -230,6 +230,9 @@ venta doble). Para apagarlo, regresa `POLOTAB_ORDERS` a `"off"`.
 - Los **feriados oficiales de México** (Ley Federal del Trabajo) se cierran solos, cada año: 1 de enero, primer
   lunes de febrero, tercer lunes de marzo, 1 de mayo, 16 de septiembre, tercer lunes de noviembre, 25 de
   diciembre y el 1 de octubre cuando cambia la presidencia. En el calendario salen deshabilitados.
+- **Nochebuena (24 de diciembre) y Fin de año (31 de diciembre)** también se cierran solos cada año, como feriado.
+  Para cerrar otro día cada año, agrégalo a `closedEveryYear` en `packages/core/data/settings.json`, por ejemplo
+  `{ "date": "12-12", "name": "Día de la Virgen" }`.
 - Para cerrar otro día (vacaciones, Jueves o Viernes Santo, 12 de diciembre…), agrégalo a `closedDates` en
   `packages/core/data/settings.json`, por ejemplo `"closedDates": ["2027-03-25", "2027-03-26"]`.
 - Para abrir en feriados, cambia `closeOnHolidays` a `false` en ese mismo archivo.

@@ -133,6 +133,15 @@ export const SettingsSchema = z
     closedDates: z.array(isoDate).default([]),
     /** Cerrar los feriados oficiales de México (ver holidays.ts). */
     closeOnHolidays: z.boolean().default(true),
+    /** Días que se cierran cada año aunque no sean feriado oficial (MM-DD), como Nochebuena. Cuentan como feriado. */
+    closedEveryYear: z
+      .array(
+        z.object({
+          date: z.string().regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, 'fecha MM-DD'),
+          name: z.string().min(1),
+        }),
+      )
+      .default([]),
     discountTiers: z.array(DiscountTierSchema),
     /** Porcentaje del anticipo cuando el cliente elige `paymentPlan: 'deposit'`. */
     depositPercent: z.number().min(0).max(100),

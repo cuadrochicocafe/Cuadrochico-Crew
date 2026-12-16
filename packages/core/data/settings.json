@@ -17,6 +17,7 @@
   },
   "closedDates": [],
   "closeOnHolidays": true,
+  "closedEveryYear": [{ "date": "12-24", "name": "Nochebuena" }, { "date": "12-31", "name": "Fin de año" }],
   "discountTiers": [
     { "minDrinks": 6, "percent": 5 },
     { "minDrinks": 12, "percent": 10 },

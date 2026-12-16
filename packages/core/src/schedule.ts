@@ -79,7 +79,16 @@ const toMin = (hhmm: string) => {
 };
 const fromMin = (n: number) => `${pad(Math.floor(n / 60))}:${pad(n % 60)}`;
 
-const isHolidayClosed = (date: string, settings: Settings) => settings.closeOnHolidays && !!holidayOn(date);
+/**
+ * Nombre del feriado por el que se cierra ese día: uno oficial (si `closeOnHolidays`) o uno de los que se cierran
+ * cada año (`closedEveryYear`, como Nochebuena). `null` si no se cierra por feriado.
+ */
+export function closedHoliday(date: string, settings: Settings): string | null {
+  const official = settings.closeOnHolidays ? holidayOn(date) : null;
+  return official ?? settings.closedEveryYear.find((c) => c.date === date.slice(5))?.name ?? null;
+}
+
+const isHolidayClosed = (date: string, settings: Settings) => closedHoliday(date, settings) !== null;
 
 /** Horarios de entrega posibles de un día según las ventanas de atención, sin considerar ocupación. */
 export function slotsFor(date: string, settings: Settings): string[] {
@@ -122,6 +131,8 @@ export interface DayAvailability {
   slots: SlotInfo[];
   /** Si el día completo no se puede elegir, por qué. */
   problem?: SlotProblem;
+  /** Con `problem: 'holiday'`, el nombre del feriado. */
+  holiday?: string;
 }
 
 /** Horas mínimas de anticipación para un pedido de `drinks` bebidas: el nivel más alto alcanzado. */
@@ -151,7 +162,8 @@ export function dayAvailability(
   drinks = 0,
 ): DayAvailability {
   if (date > lastDate(now, settings)) return { date, slots: [], problem: 'too_far' };
-  if (isHolidayClosed(date, settings)) return { date, slots: [], problem: 'holiday' };
+  const holiday = closedHoliday(date, settings);
+  if (holiday) return { date, slots: [], problem: 'holiday', holiday };
   const times = slotsFor(date, settings);
   if (!times.length) return { date, slots: [], problem: 'closed' };
 
