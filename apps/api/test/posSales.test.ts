@@ -81,4 +81,20 @@ describe('ventas del POS', () => {
     expect(body.detail).toContain('paymentMethod=other');
     expect(body.detail).toContain('terminalId=online');
   });
+
+  it('también muestra una venta de prueba de $5, pero no las ventas normales', async () => {
+    out.polotab.orders.set(uuid(5), posOrder(5, 'completed', 5, 'other'));
+    out.polotab.orders.set(uuid(6), posOrder(6, 'completed', 80));
+    const login = await call('/api/staff/login', { method: 'POST', json: STAFF.manager }, on());
+    const token = ((await login.json()) as StaffLoginResponse).token;
+    const res = await call(
+      '/api/admin/estado/prueba',
+      { method: 'POST', json: { channel: 'polotab' }, headers: { authorization: `Bearer ${token}` } },
+      on(),
+    );
+    const { detail } = (await res.json()) as AdminTestResponse;
+    expect(detail).toContain('Ventas del POS guardadas: 2');
+    expect(detail).toContain('$5.00');
+    expect(detail).not.toContain('$80.00');
+  });
 });

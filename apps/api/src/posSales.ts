@@ -7,6 +7,8 @@ import { describePosPayments, isFinalPosStatus, posSaleHead, posSaleList } from 
 import type { Env } from './env';
 import { polotabEnabled, polotabRequest } from './polotab';
 
+/** Las ventas de prueba que muestra el admin: hasta $10. */
+const TEST_SALE_MAX_CENTS = 1000;
 /** Pedidos abiertos que se vuelven a pedir por vuelta del cron (para no pasarnos de llamadas). */
 const REFRESH_PER_RUN = 5;
 /** Pedidos nuevos por vuelta: Cloudflare limita las llamadas por vuelta del cron (lo demás lo guarda el webhook). */
@@ -70,22 +72,24 @@ interface SaleRow {
 
 /**
  * Para el admin: guarda lo más reciente y muestra cómo quedaron los pagos de las últimas ventas chicas (hasta
- * $2, como la venta de prueba de $1 con la terminal «Online») y cuántas ventas hay guardadas.
+ * $10, como una venta de prueba de $1 o $5 con la terminal «Online») y cuántas ventas hay guardadas.
  */
 export async function posPaymentsReport(env: Env, now = new Date()): Promise<string> {
   if (!polotabEnabled(env)) return 'PoloTab no está configurado (falta POLOTAB_API_KEY).';
   await syncPosSales(env, now);
   const { results } = await env.DB.prepare(
     `SELECT id, created_at, status, total_cents, data_json FROM pos_sales
-     WHERE total_cents BETWEEN 1 AND 200 ORDER BY created_at DESC LIMIT 3`,
-  ).all<SaleRow>();
+     WHERE total_cents BETWEEN 1 AND ? ORDER BY created_at DESC LIMIT 3`,
+  )
+    .bind(TEST_SALE_MAX_CENTS)
+    .all<SaleRow>();
   const stats = await env.DB.prepare(
     'SELECT COUNT(*) AS n, MIN(created_at) AS first, MAX(created_at) AS last FROM pos_sales',
   ).first<{ n: number; first: string | null; last: string | null }>();
   const range = stats?.first ? ` (del ${stats.first.slice(0, 10)} al ${stats.last?.slice(0, 10)})` : '';
   const head = `Ventas del POS guardadas: ${stats?.n ?? 0}${range}.`;
   if (!results.length)
-    return `${head}\nNo encontré ventas de $2 o menos. Cobra $1 con la terminal «Online» y vuelve a tocar el botón.`;
+    return `${head}\nNo encontré ventas de $10 o menos. Cobra una venta de prueba chica (de $1 a $10) con la terminal «Online» y vuelve a tocar el botón.`;
   const sales = results.map(
     (r) =>
       `\nVenta ${r.id.slice(0, 8)} · ${r.created_at} · $${(r.total_cents / 100).toFixed(2)} · ${r.status}\n` +
