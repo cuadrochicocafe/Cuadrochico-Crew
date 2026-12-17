@@ -7,8 +7,8 @@ import { notifyTeam } from './telegram';
 /** Cron del resumen diario (7:31 en Monterrey = 13:31 UTC; Monterrey ya no cambia de horario). */
 export const DAILY_SUMMARY_CRON = '31 13 * * *';
 
-/** Manda al chat del equipo el resumen del día (pedidos y equipo). Regresa el texto enviado, o null si no había nada. */
-export async function sendDailySummary(env: Env, now = new Date()): Promise<string | null> {
+/** Texto del resumen del día (pedidos y equipo), o null si no hay nada que contar. */
+export async function dailySummaryText(env: Env, now = new Date()): Promise<string | null> {
   const settings = settingsFor(env);
   const today = localDate(now, settings.timezone);
   const { results } = await env.DB.prepare(
@@ -40,6 +40,12 @@ export async function sendDailySummary(env: Env, now = new Date()): Promise<stri
     ordersText && team
       ? `${ordersText}\n\n${team}`
       : (ordersText ?? (team ? `☀️ Buenos días\n\n${team}` : null));
+  return text;
+}
+
+/** Manda al chat del equipo el resumen del día. Regresa el texto enviado, o null si no había nada. */
+export async function sendDailySummary(env: Env, now = new Date()): Promise<string | null> {
+  const text = await dailySummaryText(env, now);
   if (text) await notifyTeam(env, text);
   return text;
 }

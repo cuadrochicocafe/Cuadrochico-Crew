@@ -6,6 +6,7 @@ import {
   type StockItem,
   shortDay,
   taskDueOn,
+  teamAlertSamples,
   teamEntryAlert,
   teamEveningReminder,
   teamMorningDigest,
@@ -315,5 +316,30 @@ describe('recordatorio de la tarde', () => {
     expect(teamEveningReminder({ now: new Date('2026-12-17T23:31:00Z'), settings, entries })).toContain(
       'Cocina y Cafetería',
     );
+  });
+});
+
+describe('ejemplos para el admin', () => {
+  it('un ejemplo marcado de cada aviso al momento, más el recordatorio', () => {
+    const texts = teamAlertSamples(now, defaultSettings);
+    expect(texts).toHaveLength(13);
+    expect(texts.every((t) => t.startsWith('🧪 EJEMPLO\n'))).toBe(true);
+    for (const emoji of [
+      '🚫',
+      '🆘',
+      '🛍️',
+      '📣',
+      '🌙',
+      '📋',
+      '🧪 Preparaciones',
+      '📅',
+      '🔁',
+      '🤒',
+      '🤝',
+      '↩️',
+      '⏰',
+    ])
+      expect(texts.some((t) => t.includes(emoji))).toBe(true);
+    expect(texts.find((t) => t.includes('📅'))).toContain('vie 18 dic matutino');
   });
 });

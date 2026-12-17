@@ -31,6 +31,7 @@ import {
   type StaffListResponse,
   type StaffLoginResponse,
   slotProblemMessage,
+  teamAlertSamples,
   tooManyPendingMessage,
   tooManyPendingOrders,
   toPublicSettings,
@@ -77,6 +78,7 @@ import {
 } from './polotabOrders';
 import { newOrderCode, safeEqual, sha256Hex } from './security';
 import { actorFor, login, publicStaff } from './staff';
+import { dailySummaryText } from './summary';
 import { TEAM_APP_ORIGIN, team } from './team';
 import { notifyTeam } from './telegram';
 import { verifyTurnstile } from './turnstile';
@@ -730,7 +732,7 @@ app.get('/api/admin/estado', async (c) => {
 });
 
 const AdminTestSchema = z.discriminatedUnion('channel', [
-  z.object({ channel: z.literal('telegram') }),
+  z.object({ channel: z.literal('telegram'), samples: z.boolean().optional() }),
   z.object({ channel: z.literal('email'), to: z.email('correo no válido') }),
 ]);
 
@@ -742,7 +744,22 @@ app.post('/api/admin/estado/prueba', async (c) => {
   if (!parsed.success) return fail(c, 400, { error: 'validation', issues: zodIssues(parsed.error) });
   const who = c.get('actor').name;
   let body: AdminTestResponse;
-  if (parsed.data.channel === 'telegram') {
+  if (parsed.data.channel === 'telegram' && parsed.data.samples) {
+    // Un ejemplo de cada aviso del equipo y, al final, el resumen de las 7:31 con los datos de hoy.
+    const now = new Date();
+    const texts = teamAlertSamples(now, settingsFor(c.env));
+    const summary = await dailySummaryText(c.env, now);
+    if (summary) texts.push(`🧪 ASÍ SALDRÍA HOY EL RESUMEN DE LAS 7:31 (datos reales)\n\n${summary}`);
+    let sent = 0;
+    for (const t of texts) if (await notifyTeam(c.env, t)) sent++;
+    body =
+      sent === texts.length
+        ? { ok: true, detail: `Listo: se mandaron ${sent} ejemplos al chat del equipo.` }
+        : {
+            ok: false,
+            detail: `Se mandaron ${sent} de ${texts.length}. Revisa TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID, y que el bot esté en el grupo.`,
+          };
+  } else if (parsed.data.channel === 'telegram') {
     const ok = await notifyTeam(c.env, `🧪 Mensaje de prueba de ${who}: los avisos del equipo funcionan.`);
     body = {
       ok,

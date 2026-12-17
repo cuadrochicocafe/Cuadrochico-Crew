@@ -583,3 +583,132 @@ export function teamEveningReminder(
     ? `⏰ Hoy es el último día para el conteo semanal de ${areas}. Si no se hace hoy, la lista de compras se queda con datos viejos.`
     : `⏰ Falta el conteo semanal de ${areas}. Recuerden hacerlo antes del domingo.`;
 }
+
+// ---------- Ejemplos (botón del admin para ver cómo se ve cada aviso)
+
+const SAMPLE_CATALOG: TeamCatalogData = {
+  insumos: [
+    { id: 'Leche Entera 1.5 L', proveedor: 'Alpura', unidad: 'Cartones', minimo: 12, area: 'Ambos' },
+    { id: 'Vasos 12 oz', proveedor: 'Costco', unidad: 'Paquetes', minimo: 2, area: 'Cafetería' },
+  ],
+  prep: [
+    { id: 'Jarabe de vainilla', minimo: 1000, area: 'Cafetería' },
+    { id: 'Espuma de manchego', minimo: 500, area: 'Cocina' },
+  ],
+  tareas: [
+    {
+      momento: 'limpieza',
+      tarea: 'Limpieza profunda del molino',
+      frecuencia: 'Semanal',
+      dia: '',
+      semanas: '',
+      meses: '',
+      turno: 'Vespertino',
+      quien: 'Barista',
+    },
+  ],
+};
+
+/**
+ * Un ejemplo de cada aviso del equipo, con datos inventados y marcado como ejemplo, para revisar en el chat
+ * cómo se ven. `now` fija las fechas (mañana, pasado mañana…).
+ */
+export function teamAlertSamples(now: Date, settings: Settings): string[] {
+  const today = localDate(now, settings.timezone);
+  const tomorrow = addDays(today, 1);
+  const sol: AlertEntry = {
+    id: 'ejemplo-sol',
+    tipo: 'horario',
+    datos: { k: 'sol', t: 'cobertura', f: tomorrow, s: 'Matutino', a: 'Ana', u: 'Ana' },
+  };
+  const ctx: EntryAlertContext = {
+    catalog: SAMPLE_CATALOG,
+    findEntry: (id) => (id === sol.id ? sol : undefined),
+  };
+  const ts = now.toISOString();
+  const entries: [AlertEntry, string][] = [
+    [{ id: 'e1', tipo: 'agotado', datos: { n: ['Leche de avena'], nota: 'Pedir hoy' } }, 'Ana'],
+    [{ id: 'e2', tipo: 'extra', datos: { texto: 'Bolsas de hielo', urgencia: 'Urgente' } }, 'Ana'],
+    [{ id: 'e3', tipo: 'extra', datos: { texto: 'Servilletas', urgencia: 'Esta semana' } }, 'Ana'],
+    [
+      { id: 'e4', tipo: 'aviso', datos: { t: 'Se fue la luz en la cocina', g: 'Urgente', u: 'Santi' } },
+      'Santi',
+    ],
+    [
+      {
+        id: 'e5',
+        tipo: 'cierre',
+        datos: {
+          f: today,
+          t: 'Matutino',
+          u: 'Santi',
+          k: [
+            { g: 'apertura', n: 'Encender la máquina', o: 1 },
+            { g: 'limpieza', n: 'Lavar jarras', o: 1 },
+            { g: 'cierre', n: 'Limpiar el molino', o: 0, m: 'No hubo tiempo, mucha gente' },
+          ],
+          r: {
+            'Fallas o desperfectos de equipo': 'El molino hace ruido al arrancar',
+            'Insumos que se acabaron o están por acabarse': 'Quedan 2 cartones de deslactosada',
+            'Pendientes para el siguiente turno': 'Sin novedad',
+          },
+        },
+      },
+      'Santi',
+    ],
+    [
+      {
+        id: 'e6',
+        tipo: 'conteo',
+        datos: {
+          ts,
+          u: 'Ana',
+          a: 'Cocina',
+          p: 0,
+          it: [
+            ['i', 'Leche Entera 1.5 L', 8, null],
+            ['i', 'Vasos 12 oz', 5, null],
+          ],
+        },
+      },
+      'Ana',
+    ],
+    [
+      {
+        id: 'e7',
+        tipo: 'conteo',
+        datos: { ts, u: 'Santi', a: 'Cafetería', k: 'prep', it: [['p', 'Jarabe de vainilla', 0, 700]] },
+      },
+      'Santi',
+    ],
+    [sol, 'Ana'],
+    [
+      {
+        id: 'e9',
+        tipo: 'horario',
+        datos: { k: 'sol', t: 'cambio', f: tomorrow, s: 'Vespertino', a: 'Luis', u: 'Luis', para: 'Ana' },
+      },
+      'Luis',
+    ],
+    [
+      {
+        id: 'e10',
+        tipo: 'horario',
+        datos: { k: 'sol', t: 'ausencia', f: today, s: 'Vespertino', a: 'Pedro', n: 'Enfermo' },
+      },
+      'Rudy',
+    ],
+    [{ id: 'e11', tipo: 'horario', datos: { k: 'acepta', u: 'Luis', ref: sol.id } }, 'Luis'],
+    [{ id: 'e12', tipo: 'horario', datos: { k: 'cancela', u: 'Ana', ref: sol.id } }, 'Ana'],
+  ];
+  const texts = entries.flatMap(([e, actor]) => teamEntryAlert(e, actor, ctx) ?? []);
+  // Un miércoles cualquiera sin conteo, para que el recordatorio salga.
+  const wednesday = addDays(today, (3 - dow(today) + 7) % 7);
+  const reminder = teamEveningReminder({
+    now: new Date(`${wednesday}T23:31:00Z`),
+    settings,
+    entries: [],
+  });
+  if (reminder) texts.push(reminder);
+  return texts.map((t) => `🧪 EJEMPLO\n${t}`);
+}
