@@ -1,0 +1,97 @@
+# Menú digital y pedidos para recoger · plan
+
+Estado: **plan** (dic. 2026). Nada construido todavía.
+
+## 1. En corto
+
+Un menú en línea de Cuadrochico que muestra **lo mismo que el POS, en vivo**: si en PoloTab se apaga o se pausa
+algo, en el menú se apaga solo. Desde ahí el cliente puede **pedir para recoger hoy**, a la hora que diga, y
+**pagar con Mercado Pago**. El pedido entra al POS como cualquier otro y los baristas lo preparan para esa hora.
+
+- Para quién: gente que sale de la oficina y quiere su bebida o sándwich **listo al llegar**.
+- No es Rappi: sin comisión de la plataforma (solo la de Mercado Pago) y con **bebidas calientes**.
+- No es mayoreo: pedidos chicos, el mismo día, sin anticipo ni transferencia.
+- Reusa casi todo lo que ya existe: servidor, Mercado Pago, pedidos a PoloTab, pausas del POS, correos y Telegram.
+
+## 2. Decisiones propuestas (el dueño confirma)
+
+| Tema | Propuesta | Por qué |
+|---|---|---|
+| Días | **Solo hoy**. Después se puede abrir a 1–2 días más. | Es lo que pide el cliente; menos cancelaciones. |
+| Pago | **Solo Mercado Pago** (tarjeta, saldo MP). Pago completo al pedir. | No hay tiempo de validar transferencias. Pagado = no hay pedidos fantasma. |
+| Hora | El cliente elige **«lo antes posible»** o una hora en bloques de 10 min. | Lo antes posible = ahora + el tiempo del producto más tardado del pedido. |
+| Tiempos | **Tiempo de preparación por producto** (bebida 5 min, sándwich 15 min…), editable. | Los sándwiches tardan; la hora mínima sale sola. |
+| Cupo | **Máximo de pedidos o productos por bloque de 10 min**, editable; los bloques llenos no se ofrecen. | Que la web no ahogue a la barra en hora pico. |
+| Horario | Abre a la hora de apertura; **último pedido 30 min antes de cerrar**. Cerrado en feriados (ya existe la regla). | Mismo calendario que mayoreo. |
+| Canal en PoloTab | **Un canal nuevo «Pick-up web»** en PoloTab. | Se apaga o cambia precio por canal sin tocar el POS, y las ventas salen separadas en reportes. |
+| Qué se puede pedir | Lo que esté **visible en ese canal y sin pausa**. Con sus tamaños y modificadores (leche, jarabe, grano, frío/caliente). | Exactamente el POS. |
+| Cancelaciones | El cliente no cancela solo. Si se acaba algo después de pagar, el admin cancela con **reembolso automático** de MP. | Ya existe en mayoreo. |
+| Propina | Opcional (0/10/15 %), al final. | **[DECIDIR]** |
+| Datos del cliente | Nombre, celular (para avisarle) y correo (recibo). Sin cuenta ni contraseña. | Rápido; el nombre va en el pedido del POS. |
+
+## 3. Experiencia del cliente
+
+1. Entra por la liga de Instagram, Google Maps o el **QR** en la barra y en los vasos.
+2. **Menú:** categorías (Café caliente, Cold brew, Lattes de temporada, Sándwiches, Pan…). Cada producto con
+   foto, precio, descripción corta, «¿qué lleva?», tamaños y etiquetas (caliente/frío, con cafeína, vegano,
+   sin lácteos con leche vegetal…). Lo pausado sale en gris: «Se acabó por hoy».
+3. **Personalizar:** tamaño y opciones obligatorias del POS (frío/caliente, grano), leche y jarabes con precio.
+4. **Carrito → hora → datos → pagar** con Mercado Pago. Se ve la hora más temprana posible y por qué.
+5. **Página del pedido** con estado en vivo: *Pagado → En preparación → ¡Listo para recoger!* (el «listo» sale
+   cuando la barra lo marca en el POS; ya leemos esos estados del POS para mayoreo). Correo de recibo y,
+   después, aviso por WhatsApp o SMS de «listo» **[DECIDIR]**.
+6. Al llegar: dice su nombre o enseña el código del pedido.
+
+Diseño: celular primero, carga rápida con señal débil, fotos en WebP, sin pedir descargar nada. Mismo estilo
+de la tienda de mayoreo para que se sienta una sola marca.
+
+## 4. Cómo se mantiene «en vivo»
+
+- El servidor lee el **menú del canal** y la **lista de pausas** de PoloTab y los guarda (como ya hace con precios
+  y pausas). Se actualiza **por webhook** (segundos) y cada 15 min de respaldo.
+- La página vuelve a preguntar cada ~30 s mientras está abierta, y **antes de pagar** se revisa otra vez que
+  todo siga disponible y al mismo precio (regla de la guía de PoloTab).
+- Si algo se pausa entre el pago y la preparación: el pedido llega a Telegram como «⚠️ revisar» para que el
+  barista le hable al cliente (cambiar o reembolsar).
+
+## 5. Del pago al POS
+
+Igual que mayoreo, pero inmediato:
+
+1. Pago aprobado (webhook de Mercado Pago) → se crea el pedido en PoloTab **ya publicado**, con
+   `estimatedPickupAt` = hora elegida, nombre del cliente, nota «PICK-UP WEB · pagado» y el pago registrado.
+2. Si el pedido es para más tarde, se manda al POS **X minutos antes** (tiempo de preparación + margen) para
+   que no aparezca en la pantalla de la barra horas antes. **[VERIFICAR]** si el POS ya respeta la hora.
+3. Webhooks del POS → estados en la página del cliente (en preparación, listo, entregado).
+4. Telegram: **no** se avisa cada pedido (sería ruido); solo problemas (no entró al POS, algo pausado,
+   reembolso) y un total en el resumen de la mañana.
+
+## 6. Contenido que necesitamos (sesión de fotos de mañana)
+
+- **Una foto por producto del menú** (no por variante), mismo fondo y luz, vista de 3/4, el vaso con el logo
+  al frente. Formato **vertical 4:5** y una versión **cuadrada 1:1**; al menos 2000 px del lado corto.
+  Sin texto encima (lo pone la página).
+- Fotos de **categoría** o ambiente (barra, sándwich partido, vaso en mano) para portadas, en horizontal 16:9.
+- Sirven también para mayoreo: las 8 bebidas de mayoreo son parte del menú.
+- Por producto, un texto: **descripción de 1–2 líneas**, ingredientes principales y alérgenos (nueces en
+  leche de almendra, gluten en pan, lácteos). Se puede llenar en una pestaña nueva del Sheet del catálogo
+  («Menú digital»: producto del POS | descripción | etiquetas | tiempo de preparación | foto).
+
+## 7. Etapas
+
+| Etapa | Qué | Listo cuando |
+|---|---|---|
+| 0 · Preparar | Canal «Pick-up web» en PoloTab, pestaña «Menú digital», fotos, tiempos y cupos; decidir lo marcado [DECIDIR]. | Todo el menú tiene foto, texto y tiempo. |
+| 1 · Menú en vivo | Solo ver el menú (sin pedir), en vivo con PoloTab. Se puede publicar ya con QR. | Apagar algo en PoloTab lo apaga en el menú en segundos. |
+| 2 · Pedir y pagar | Carrito, hora, Mercado Pago, pedido al POS, página de estado, correo. Prueba con el equipo. | 20 pedidos de prueba cuadran al centavo con el POS. |
+| 3 · Lanzar | Liga en Instagram y Google, QR en tienda, aviso «listo» al cliente, total en el resumen diario. | Primera semana sin pedidos perdidos. |
+| 4 · Después | Pedir para otro día, favoritos/«lo de siempre», promociones por hora (ver dashboard), lealtad. | — |
+
+## 8. Riesgos
+
+- **Hora pico:** sin cupo por bloque, la web puede llenar la barra. Por eso el cupo es parte de la etapa 2.
+- **No-shows:** el pedido ya está pagado; definir cuánto se guarda (p. ej., hasta el cierre).
+- **Comisión de Mercado Pago:** se absorbe o se refleja en el precio del canal web **[DECIDIR]**.
+- **Webhooks de PoloTab** sin firma documentada: igual que hoy, del webhook solo se usa el id y se vuelve a pedir
+  el dato a la API.
+- Facturación (CFDI) fuera del alcance inicial.
