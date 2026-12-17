@@ -7,6 +7,7 @@ import { importFormEntries } from './inbox';
 import { syncPolotabPrices } from './polotab';
 import { syncPolotabOrders } from './polotabOrders';
 import { DAILY_SUMMARY_CRON, sendDailySummary } from './summary';
+import { sendTeamReminder, TEAM_REMINDER_CRON } from './teamAlerts';
 
 export default {
   fetch: app.fetch,
@@ -18,6 +19,18 @@ export default {
           async (err) => {
             console.error('resumen', err);
             await alertError(env, 'resumen diario', err);
+          },
+        ),
+      );
+      return;
+    }
+    if (controller.cron === TEAM_REMINDER_CRON) {
+      ctx.waitUntil(
+        sendTeamReminder(env).then(
+          () => undefined,
+          async (err) => {
+            console.error('recordatorio', err);
+            await alertError(env, 'recordatorio del equipo', err);
           },
         ),
       );
