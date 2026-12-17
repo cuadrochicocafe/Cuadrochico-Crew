@@ -226,6 +226,7 @@ export interface AdminConfigResponse {
 export type AdminTestRequest =
   | { channel: 'telegram'; samples?: boolean }
   | { channel: 'polotab' }
+  | { channel: 'menu' }
   | { channel: 'email'; to: string };
 export interface AdminTestResponse {
   ok: boolean;

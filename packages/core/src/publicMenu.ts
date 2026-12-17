@@ -63,6 +63,34 @@ const prices = (x: unknown): Price[] =>
 
 const cents = (amount: number) => Math.round(amount * 100);
 
+/** El nombre visible: PoloTab puede mandarlo como `name`, `title`, `displayName` o dentro de `item`. */
+function labelOf(x: Record<string, unknown>): string {
+  return (
+    str(x.name) ||
+    str(x.title) ||
+    str(x.displayName) ||
+    str(x.label) ||
+    (isObj(x.item) ? str(x.item.name) || str(x.item.title) : '')
+  );
+}
+
+/** Nombre por id de todo lo que traiga el JSON (para productos u opciones que solo traen el id). */
+function namesById(raw: unknown): Map<string, string> {
+  const names = new Map<string, string>();
+  const walk = (x: unknown, depth: number) => {
+    if (depth > 12) return;
+    if (Array.isArray(x)) for (const v of x) walk(v, depth + 1);
+    else if (isObj(x)) {
+      const id = str(x.id);
+      const name = labelOf(x);
+      if (id && name && !names.has(id)) names.set(id, name);
+      for (const v of Object.values(x)) if (typeof v === 'object') walk(v, depth + 1);
+    }
+  };
+  walk(raw, 0);
+  return names;
+}
+
 /** Precio de un producto: el del canal; si solo tiene precios por tamaño, el más bajo («desde»). */
 function itemPrice(raw: unknown, channelId: string): { cents: number; from: boolean } | null {
   const list = prices(raw);
@@ -77,16 +105,16 @@ function itemPrice(raw: unknown, channelId: string): { cents: number; from: bool
   return { cents: cents(Math.min(...amounts)), from: amounts.length > 1 };
 }
 
-function group(raw: unknown, channelId: string): PublicGroup | null {
+function group(raw: unknown, channelId: string, names: Map<string, string>): PublicGroup | null {
   if (!isObj(raw)) return null;
   const id = str(raw.id);
-  const name = str(raw.name);
+  const name = labelOf(raw) || names.get(id) || '';
   if (!id || !name) return null;
   const choices: PublicChoice[] = [];
   for (const mi of arr(raw.modifierItems)) {
     if (!isObj(mi)) continue;
     const cid = str(mi.id);
-    const cname = str(mi.name);
+    const cname = labelOf(mi) || names.get(cid) || '';
     if (!cid || !cname || choices.some((c) => c.id === cid)) continue;
     const p = pickPolotabPrice(prices(mi.prices), channelId, id);
     choices.push({
@@ -108,18 +136,19 @@ function group(raw: unknown, channelId: string): PublicGroup | null {
  */
 export function buildPublicMenu(raw: unknown, channelId: string, now: Date): PublicMenu | null {
   if (!Array.isArray(raw)) return null;
+  const names = namesById(raw);
   const sections: PublicSection[] = [];
   const seen = new Set<string>();
   for (const m of raw) {
     if (!isObj(m)) continue;
-    const name = str(m.name) || 'Menú';
+    const name = labelOf(m) || 'Menú';
     const menuGroups = new Map<string, unknown>();
     for (const g of arr(m.modifierGroups)) if (isObj(g) && str(g.id)) menuGroups.set(str(g.id), g);
     const items: PublicItem[] = [];
     for (const it of arr(m.items)) {
       if (!isObj(it)) continue;
       const id = str(it.id);
-      const itemName = str(it.name);
+      const itemName = labelOf(it) || names.get(id) || '';
       if (!id || !itemName || seen.has(id)) continue;
       const price = itemPrice(it.prices, channelId);
       if (!price) continue;
@@ -128,7 +157,7 @@ export function buildPublicMenu(raw: unknown, channelId: string, now: Date): Pub
       for (const g of arr(it.modifierGroups)) {
         // A veces el producto solo trae el id del grupo y el detalle viene en el menú.
         const full = isObj(g) && !Array.isArray(g.modifierItems) ? (menuGroups.get(str(g.id)) ?? g) : g;
-        const pg = group(full, channelId);
+        const pg = group(full, channelId, names);
         if (pg && !groups.some((x) => x.id === pg.id)) groups.push(pg);
       }
       items.push({
@@ -173,4 +202,43 @@ export function withAvailability(menu: PublicMenu, paused: ReadonlySet<string>):
       }),
     })),
   };
+}
+
+/**
+ * Para el admin: qué trae el menú de PoloTab y por qué un producto no entraría al menú digital. Solo nombres y
+ * conteos (nada privado), para ajustar la lectura si PoloTab manda los datos con otra forma.
+ */
+export function describeMenuShape(raw: unknown, channelId: string): string {
+  if (!Array.isArray(raw)) {
+    const keys = isObj(raw) ? Object.keys(raw).slice(0, 12).join(', ') : typeof raw;
+    return `PoloTab no mandó una lista de menús (llegó: ${keys}).`;
+  }
+  const names = namesById(raw);
+  const lines = [`Menús del canal: ${raw.length}.`];
+  let noName = 0;
+  let noPrice = 0;
+  let ok = 0;
+  let firstItem: Record<string, unknown> | null = null;
+  for (const m of raw) {
+    if (!isObj(m)) continue;
+    const items = arr(m.items).filter(isObj);
+    lines.push(`• «${labelOf(m) || 'sin nombre'}»: ${items.length} productos.`);
+    for (const it of items) {
+      firstItem ??= it;
+      const name = labelOf(it) || names.get(str(it.id)) || '';
+      if (!name) noName++;
+      else if (!itemPrice(it.prices, channelId)) noPrice++;
+      else ok++;
+    }
+  }
+  lines.push(
+    `Productos que entran al menú digital: ${ok}. Sin nombre: ${noName}. Sin precio en el canal: ${noPrice}.`,
+  );
+  if (isObj(raw[0])) lines.push(`Campos de un menú: ${Object.keys(raw[0]).join(', ')}.`);
+  if (firstItem) {
+    lines.push(`Campos de un producto: ${Object.keys(firstItem).join(', ')}.`);
+    const p = arr(firstItem.prices)[0];
+    if (isObj(p)) lines.push(`Campos de un precio: ${Object.keys(p).join(', ')}.`);
+  }
+  return lines.join('\n');
 }

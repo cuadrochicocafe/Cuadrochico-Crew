@@ -3,6 +3,7 @@ import { type PublicMenuResponse, polotabMap } from '@cuadrochico/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { syncPolotabPrices } from '../src/polotab';
 import { syncPolotabPauses } from '../src/polotabPauses';
+import { refreshPublicMenu } from '../src/publicMenu';
 import { call, mockOutbound, type Outbound, POLOTAB_KEY, testEnv } from './helpers';
 
 let out: Outbound;
@@ -58,5 +59,24 @@ describe('GET /api/menu', () => {
   it('se puede guardar en caché unos segundos', async () => {
     const res = await call('/api/menu', {}, on());
     expect(res.headers.get('cache-control')).toBe('public, max-age=15');
+  });
+});
+
+describe('Revisar menú digital (admin)', () => {
+  it('lee el menú ahora, lo guarda y dice qué encontró', async () => {
+    const r = await refreshPublicMenu(on());
+    expect(r.ok).toBe(true);
+    expect(r.detail).toContain('Listo: el menú digital quedó actualizado');
+    expect(r.detail).toContain(
+      `Productos que entran al menú digital: ${Object.keys(polotabMap.items).length}.`,
+    );
+    expect((await items()).length).toBe(Object.keys(polotabMap.items).length);
+  });
+
+  it('sin llave de PoloTab lo dice', async () => {
+    expect(await refreshPublicMenu(testEnv())).toEqual({
+      ok: false,
+      detail: 'PoloTab no está configurado (falta POLOTAB_API_KEY).',
+    });
   });
 });

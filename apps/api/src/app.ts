@@ -79,7 +79,7 @@ import {
 } from './polotabOrders';
 import { onPolotabPauseEvent } from './polotabPauses';
 import { posPaymentsReport, savePosSale } from './posSales';
-import { publicMenuNow } from './publicMenu';
+import { publicMenuNow, refreshPublicMenu } from './publicMenu';
 import { newOrderCode, safeEqual, sha256Hex } from './security';
 import { actorFor, login, publicStaff } from './staff';
 import { dailySummaryText } from './summary';
@@ -748,6 +748,7 @@ app.get('/api/admin/estado', async (c) => {
 const AdminTestSchema = z.discriminatedUnion('channel', [
   z.object({ channel: z.literal('telegram'), samples: z.boolean().optional() }),
   z.object({ channel: z.literal('polotab') }),
+  z.object({ channel: z.literal('menu') }),
   z.object({ channel: z.literal('email'), to: z.email('correo no válido') }),
 ]);
 
@@ -759,7 +760,16 @@ app.post('/api/admin/estado/prueba', async (c) => {
   if (!parsed.success) return fail(c, 400, { error: 'validation', issues: zodIssues(parsed.error) });
   const who = c.get('actor').name;
   let body: AdminTestResponse;
-  if (parsed.data.channel === 'polotab') {
+  if (parsed.data.channel === 'menu') {
+    try {
+      body = await refreshPublicMenu(c.env);
+    } catch (err) {
+      body = {
+        ok: false,
+        detail: `PoloTab respondió con error: ${err instanceof Error ? err.message : String(err)}`,
+      };
+    }
+  } else if (parsed.data.channel === 'polotab') {
     try {
       body = { ok: true, detail: await posPaymentsReport(c.env) };
     } catch (err) {
