@@ -79,7 +79,7 @@ import {
 } from './polotabOrders';
 import { onPolotabPauseEvent } from './polotabPauses';
 import { posPaymentsReport, savePosSale } from './posSales';
-import { publicMenuNow, refreshPublicMenu } from './publicMenu';
+import { publicMenuNow, refreshLiveMenu, refreshPublicMenu } from './publicMenu';
 import { newOrderCode, safeEqual, sha256Hex } from './security';
 import { actorFor, login, publicStaff } from './staff';
 import { dailySummaryText } from './summary';
@@ -188,10 +188,16 @@ app.get('/api/catalog', async (c) => {
   return c.json(body);
 });
 
-// Menú digital (solo ver). Caché corta: la página vuelve a preguntar cada ~30 s y una pausa debe verse pronto.
+// Menú digital (solo ver), en vivo: lo agotado en el POS se ve en menos de un minuto aunque no llegue el webhook.
 app.get('/api/menu', async (c) => {
-  const body: PublicMenuResponse = { menu: await publicMenuNow(c.env.DB, new Date()) };
-  return c.json(body, 200, { 'cache-control': 'public, max-age=15' });
+  const now = new Date();
+  try {
+    await refreshLiveMenu(c.env, now, (p) => background(c, p));
+  } catch (err) {
+    console.error('menú en vivo', err);
+  }
+  const body: PublicMenuResponse = { menu: await publicMenuNow(c.env.DB, now) };
+  return c.json(body, 200, { 'cache-control': 'public, max-age=10' });
 });
 
 const AvailabilityQuery = z.object({

@@ -13,7 +13,8 @@ import {
   withAvailability,
 } from '@cuadrochico/core';
 import type { Env } from './env';
-import { polotabEnabled, polotabRequest } from './polotab';
+import { polotabEnabled, polotabRequest, syncPolotabPrices } from './polotab';
+import { syncPolotabPauses } from './polotabPauses';
 
 export async function savePublicMenu(
   db: D1Database,
@@ -63,4 +64,52 @@ export async function refreshPublicMenu(
         ok: false,
         detail: `No pude armar el menú digital con lo que mandó PoloTab. Copia esto y mándalo:\n\n${shape}`,
       };
+}
+
+/** Lo agotado tiene que verse pronto: al abrir /menu se revisan las pausas si la última revisión es más vieja. */
+export const LIVE_PAUSES_MS = 30_000;
+/** Productos nuevos, precios y productos desactivados: el menú completo pesa más, se revisa con menos prisa. */
+export const LIVE_MENU_MS = 5 * 60_000;
+
+/** Aparta la revisión (una sola a la vez aunque lleguen muchos clientes juntos). */
+async function claimPauses(db: D1Database, now: Date): Promise<boolean> {
+  const res = await db
+    .prepare(
+      `INSERT INTO polotab_pauses (id, checked_at) VALUES (1, ?1)
+       ON CONFLICT (id) DO UPDATE SET checked_at = ?1 WHERE checked_at IS NULL OR checked_at < ?2`,
+    )
+    .bind(now.toISOString(), new Date(now.getTime() - LIVE_PAUSES_MS).toISOString())
+    .run();
+  return res.meta.changes > 0;
+}
+
+async function claimMenu(db: D1Database, now: Date): Promise<boolean> {
+  const res = await db
+    .prepare('UPDATE pos_menu SET checked_at = ?1 WHERE id = 1 AND (checked_at IS NULL OR checked_at < ?2)')
+    .bind(now.toISOString(), new Date(now.getTime() - LIVE_MENU_MS).toISOString())
+    .run();
+  return res.meta.changes > 0;
+}
+
+/**
+ * Antes de servir /menu: si las pausas tienen más de 30 s, se vuelven a leer de PoloTab ahí mismo (el cliente
+ * ve lo agotado ya); si el menú tiene más de 5 min (o no hay), se relee en segundo plano. Si PoloTab falla, se
+ * sirve lo último guardado. No depende de que lleguen los webhooks.
+ */
+export async function refreshLiveMenu(
+  env: Env,
+  now: Date,
+  inBackground: (p: Promise<unknown>) => void,
+): Promise<void> {
+  if (!polotabEnabled(env)) return;
+  const hasMenu = await env.DB.prepare('SELECT 1 AS x FROM pos_menu WHERE id = 1').first();
+  if (!hasMenu) inBackground(syncPolotabPrices(env, now, { minIntervalMs: 60_000 }));
+  else if (await claimMenu(env.DB, now)) inBackground(syncPolotabPrices(env, now));
+  if (await claimPauses(env.DB, now)) {
+    try {
+      await syncPolotabPauses(env, now);
+    } catch (err) {
+      console.error('pausas en vivo', err);
+    }
+  }
 }
