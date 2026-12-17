@@ -67,7 +67,7 @@ const prices = (x: unknown): Price[] =>
 const cents = (amount: number) => Math.round(amount * 100);
 
 /** Secciones del POS que no van en el menú para clientes (se compara sin acentos ni mayúsculas). */
-export const HIDDEN_MENU_SECTIONS = ['pan de pan', 'galleta', 'merch', 'extra'];
+export const HIDDEN_MENU_SECTIONS = ['pan de pan', 'galleta', 'merch', 'extra', 'queso crema'];
 /** Productos que no van aunque estén en otra sección. */
 export const HIDDEN_MENU_ITEMS = ['pan de pan', 'merch'];
 

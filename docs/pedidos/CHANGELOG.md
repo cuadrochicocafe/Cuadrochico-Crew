@@ -4,6 +4,10 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.12.1 · sin queso crema en el menú digital
+
+- La sección de **queso crema** ya no sale en `/menu`.
+
 ## 1.12.0 · ficha para armar la bebida y menú más limpio
 
 **Para el equipo**
