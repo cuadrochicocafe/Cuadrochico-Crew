@@ -79,6 +79,24 @@ const plain = (s: string) =>
 const hiddenSection = (name: string) => HIDDEN_MENU_SECTIONS.some((w) => plain(name).includes(w));
 const hiddenItem = (name: string) => HIDDEN_MENU_ITEMS.some((w) => plain(name).includes(w));
 
+/** La opción «N/A» del grupo de leches (también «n/a», «NA»). */
+const isNoMilk = (choice: string) => plain(choice).replace(/[^a-z]/g, '') === 'na';
+
+/**
+ * «N/A» en leches solo existe en el POS para cobrar un americano negro: en el americano se muestra como «Sin
+ * leche» y en las demás bebidas no sale.
+ */
+export function customerChoices(
+  itemName: string,
+  groupName: string,
+  choices: PublicChoice[],
+): PublicChoice[] {
+  if (!plain(groupName).includes('leche')) return choices;
+  if (plain(itemName).includes('americano'))
+    return choices.map((c) => (isNoMilk(c.name) ? { ...c, name: 'Sin leche' } : c));
+  return choices.filter((c) => !isNoMilk(c.name));
+}
+
 const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : null);
 const firstNum = (x: Record<string, unknown>, keys: string[]) => {
   for (const k of keys) {
@@ -199,7 +217,8 @@ export function buildPublicMenu(raw: unknown, channelId: string, now: Date): Pub
         // A veces el producto solo trae el id del grupo y el detalle viene en el menú.
         const full = isObj(g) && !Array.isArray(g.modifierItems) ? (menuGroups.get(str(g.id)) ?? g) : g;
         const pg = group(full, channelId, names);
-        if (pg && !groups.some((x) => x.id === pg.id)) groups.push(pg);
+        if (pg && !groups.some((x) => x.id === pg.id))
+          groups.push({ ...pg, choices: customerChoices(itemName, pg.name, pg.choices) });
       }
       items.push({
         id,
@@ -242,7 +261,11 @@ export function withAvailability(menu: PublicMenu, paused: ReadonlySet<string>):
             // Menús guardados antes de la 1.12 no traen límites: una sola, opcional.
             min: g.min ?? 0,
             max: g.max ?? 1,
-            choices: g.choices.map((c) => ({ ...c, available: !paused.has(c.id) })),
+            // Menús guardados antes de ocultar «N/A» en leches también se limpian al servirlos.
+            choices: customerChoices(it.name, g.name, g.choices).map((c) => ({
+              ...c,
+              available: !paused.has(c.id),
+            })),
           }));
           return { ...it, groups, available: !paused.has(it.id) };
         }),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildPublicMenu,
+  customerChoices,
   defaultSelection,
   describeMenuShape,
   missingGroups,
@@ -244,6 +245,79 @@ describe('secciones ocultas', () => {
   it('también al servir un menú guardado antes', () => {
     const saved = { menuAt: '', sections: [{ id: 'm', name: 'Merch', items: [] }] };
     expect(withAvailability(saved, new Set()).sections).toEqual([]);
+  });
+});
+
+describe('«N/A» en leches', () => {
+  const leche = {
+    id: 'g-leche',
+    name: 'Leches',
+    modifierItems: [
+      { id: 'na', name: 'N/A', prices: [price(0)] },
+      { id: 'entera', name: 'Entera', prices: [price(0)] },
+      { id: 'avena', name: 'Avena', prices: [price(12)] },
+    ],
+  };
+  const menu = buildPublicMenu(
+    [
+      {
+        id: 'm',
+        name: 'Café',
+        items: [
+          { id: 'latte', name: 'Latte', prices: [price(65)], modifierGroups: [leche] },
+          { id: 'matcha', name: 'Matcha Latte', prices: [price(75)], modifierGroups: [leche] },
+          { id: 'capu', name: 'Capuchino', prices: [price(60)], modifierGroups: [leche] },
+          { id: 'ame', name: 'Americano', prices: [price(50)], modifierGroups: [leche] },
+        ],
+      },
+    ],
+    CH,
+    now,
+  );
+  const choices = (id: string) =>
+    menu?.sections[0]?.items.find((i) => i.id === id)?.groups[0]?.choices.map((c) => c.name);
+
+  it('no sale en los lattes ni en las demás bebidas con leche', () => {
+    expect(choices('latte')).toEqual(['Entera', 'Avena']);
+    expect(choices('matcha')).toEqual(['Entera', 'Avena']);
+    expect(choices('capu')).toEqual(['Entera', 'Avena']);
+  });
+
+  it('en el americano sale como «Sin leche»', () => {
+    expect(choices('ame')).toEqual(['Sin leche', 'Entera', 'Avena']);
+  });
+
+  it('también se limpia en un menú guardado antes', () => {
+    const g = {
+      id: 'g',
+      name: 'Leche',
+      min: 1,
+      max: 1,
+      choices: [
+        { id: 'na', name: 'n/a', priceCents: 0, available: true },
+        { id: 'e', name: 'Entera', priceCents: 0, available: true },
+      ],
+    };
+    const item = (id: string, name: string) => ({
+      id,
+      name,
+      priceCents: 1,
+      fromPrice: false,
+      available: true,
+      groups: [g],
+    });
+    const saved = {
+      menuAt: '',
+      sections: [{ id: 's', name: 'Café', items: [item('l', 'Latte'), item('a', 'Americano')] }],
+    };
+    const out = withAvailability(saved, new Set());
+    expect(out.sections[0]?.items[0]?.groups[0]?.choices.map((c) => c.name)).toEqual(['Entera']);
+    expect(out.sections[0]?.items[1]?.groups[0]?.choices.map((c) => c.name)).toEqual(['Sin leche', 'Entera']);
+  });
+
+  it('no toca otros grupos aunque alguna opción se llame parecido', () => {
+    const tam = [{ id: 'na', name: 'NA', priceCents: 0, available: true }];
+    expect(customerChoices('Latte', 'Tamaño', tam)).toEqual(tam);
   });
 });
 
