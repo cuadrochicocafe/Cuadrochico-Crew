@@ -18,7 +18,7 @@ los pedidos). Muestra cada pieza con ✅ lista, ⚠️ revisar o ⛔ apagada, y 
 claves ni contraseñas. Ahí mismo hay botones para **mandar un correo de prueba** a la dirección que escribas y
 **un mensaje de prueba a Telegram**: úsalos después de cargar cada secreto para confirmar que quedó bien.
 El botón **Revisar pagos y ventas del POS** dice cuántas ventas del POS hay guardadas y cómo quedó el pago de
-las últimas ventas de $2 o menos (sirve para la venta de prueba de $1 con la terminal «Online»).
+las últimas ventas de $10 o menos (sirve para una venta de prueba de $1 a $10 con la terminal «Online»).
 El botón **Mandar ejemplos de los avisos del equipo** manda al grupo un ejemplo de cada aviso (marcados con
 «🧪 EJEMPLO», con datos inventados) y, al final, cómo saldría hoy el resumen de las 7:31 con los datos reales.
 

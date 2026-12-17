@@ -4,6 +4,18 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.13.1 · ventas de prueba de hasta $10 y sin «N/A» en las leches
+
+**Para el equipo**
+
+- **Revisar pagos y ventas del POS** ahora muestra las ventas de prueba de hasta $10 (antes solo de hasta $2), para
+  que salga una venta de prueba de $5.
+
+**Para clientes**
+
+- En el menú digital (`/menu`), la opción «N/A» de las leches ya no sale en los lattes ni en las demás bebidas con
+  leche. En el americano sale como «Sin leche» (es para pedirlo negro).
+
 ## 1.13.0 · tablero de ventas del POS
 
 **Para el equipo (gerentes)**
