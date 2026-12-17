@@ -23,7 +23,8 @@ algo, en el menú se apaga solo. Desde ahí el cliente puede **pedir para recoge
 | Tiempos | **Tiempo de preparación por producto** (bebida 5 min, sándwich 15 min…), editable. | Los sándwiches tardan; la hora mínima sale sola. |
 | Cupo | **Máximo de pedidos o productos por bloque de 10 min**, editable; los bloques llenos no se ofrecen. | Que la web no ahogue a la barra en hora pico. |
 | Horario | Abre a la hora de apertura; **último pedido 30 min antes de cerrar**. Cerrado en feriados (ya existe la regla). | Mismo calendario que mayoreo. |
-| Canal en PoloTab | **Un canal nuevo «Pick-up web»** en PoloTab. | Se apaga o cambia precio por canal sin tocar el POS, y las ventas salen separadas en reportes. |
+| Forma de pago en PoloTab | Dar de alta **«Mercado Pago»** como forma de pago en Backoffice y usarla en pick-up **y en mayoreo**. | Que en los reportes salga con su nombre. Hoy mayoreo lo manda como «otro» con el id de MP porque la API trae una lista fija de formas de pago: **[VERIFICAR]** si acepta una dada de alta en Backoffice; si no, se queda como «otro». |
+| Canal en PoloTab | **Empezar sin canal nuevo:** el menú del POS, como mayoreo; los pedidos web llevan la nota «PICK-UP WEB». Crear el canal **«Pick-up web»** solo si hace falta. | La forma de pago no distingue web de barra (en barra también pagan con QR de MP). El canal sirve si se quiere apagar algo solo en la web (p. ej. sándwiches en hora pico) o ver esas ventas separadas en los reportes de PoloTab. |
 | Qué se puede pedir | Lo que esté **visible en ese canal y sin pausa**. Con sus tamaños y modificadores (leche, jarabe, grano, frío/caliente). | Exactamente el POS. |
 | Cancelaciones | El cliente no cancela solo. Si se acaba algo después de pagar, el admin cancela con **reembolso automático** de MP. | Ya existe en mayoreo. |
 | Propina | Opcional (0/10/15 %), al final. | **[DECIDIR]** |
@@ -59,7 +60,8 @@ de la tienda de mayoreo para que se sienta una sola marca.
 Igual que mayoreo, pero inmediato:
 
 1. Pago aprobado (webhook de Mercado Pago) → se crea el pedido en PoloTab **ya publicado**, con
-   `estimatedPickupAt` = hora elegida, nombre del cliente, nota «PICK-UP WEB · pagado» y el pago registrado.
+   `estimatedPickupAt` = hora elegida, nombre del cliente, nota «PICK-UP WEB · pagado» y el pago registrado
+   con la forma de pago «Mercado Pago» (o «otro» con el id de MP, como hoy en mayoreo).
 2. Si el pedido es para más tarde, se manda al POS **X minutos antes** (tiempo de preparación + margen) para
    que no aparezca en la pantalla de la barra horas antes. **[VERIFICAR]** si el POS ya respeta la hora.
 3. Webhooks del POS → estados en la página del cliente (en preparación, listo, entregado).
@@ -81,7 +83,7 @@ Igual que mayoreo, pero inmediato:
 
 | Etapa | Qué | Listo cuando |
 |---|---|---|
-| 0 · Preparar | Canal «Pick-up web» en PoloTab, pestaña «Menú digital», fotos, tiempos y cupos; decidir lo marcado [DECIDIR]. | Todo el menú tiene foto, texto y tiempo. |
+| 0 · Preparar | «Mercado Pago» como forma de pago en PoloTab (y probar si la API la usa), pestaña «Menú digital», fotos, tiempos y cupos; decidir lo marcado [DECIDIR]. | Todo el menú tiene foto, texto y tiempo. |
 | 1 · Menú en vivo | Solo ver el menú (sin pedir), en vivo con PoloTab. Se puede publicar ya con QR. | Apagar algo en PoloTab lo apaga en el menú en segundos. |
 | 2 · Pedir y pagar | Carrito, hora, Mercado Pago, pedido al POS, página de estado, correo. Prueba con el equipo. | 20 pedidos de prueba cuadran al centavo con el POS. |
 | 3 · Lanzar | Liga en Instagram y Google, QR en tienda, aviso «listo» al cliente, total en el resumen diario. | Primera semana sin pedidos perdidos. |
