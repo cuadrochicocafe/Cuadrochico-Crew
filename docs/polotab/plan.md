@@ -226,6 +226,9 @@ Ojo: la lista de pedidos no trae las líneas; hay que pedir cada pedido o guarda
 También hace falta una equivalencia producto de PoloTab ↔ receta nuestra, editable en la app.
 
 ### P2 · Agotados en ambos sentidos
+**Hecho en 1.8.0 (solo lectura):** lo pausado en el POS avisa a Telegram (agrupado por nombre) y sale en el
+resumen de la mañana (`core/src/polotabPauses.ts`, `apps/api/src/polotabPauses.ts`). Falta cruzarlo con la app del
+equipo y pausar desde la app.
 Cuando alguien marca agotado en la app del equipo un producto que también se vende en el POS (p. ej., un pan),
 se pausa en PoloTab (`unavailable_entities`, hasta una hora o indefinido). Si lo pausan en el POS, llega por
 webhook a la app del equipo. Limitación: solo pausa **productos o tamaños**; **[VERIFICAR]** si sirve para

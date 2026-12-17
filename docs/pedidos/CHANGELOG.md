@@ -4,6 +4,16 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.8.0 · avisos de lo que se pausa en el POS
+
+**Para el equipo**
+
+- Cuando se pausa algo en PoloTab (porque se acabó), llega al Telegram de gerentes «⏸️ Pausado en el POS», y
+  «▶️ Disponible otra vez» al quitar la pausa. Si se pausan todos los productos con un mismo nombre (p. ej. todos
+  los «Cold Brew»), llega como uno solo: «Sin Cold Brew». Leches, jarabes y grano salen con su grupo.
+- El resumen de las 7:31 dice qué **sigue pausado** en el POS.
+- Se revisa cada 15 minutos y, con el webhook de pausas de PoloTab activado, a los ~20 segundos.
+
 ## 1.7.0 · ejemplos de los avisos del equipo
 
 **Para el equipo**
