@@ -4,6 +4,21 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.13.0 · tablero de ventas del POS
+
+**Para el equipo (gerentes)**
+
+- En `/admin`, **Ventas del POS** con 7, 28 o 90 días: ventas, tickets y ticket promedio contra el periodo
+  anterior; ventas por día (también como tabla); mapa de calor de tickets por día de la semana y hora; lo más
+  vendido; opciones más pedidas (leches, jarabes, grano) y formas de pago.
+- Cuenta solo ventas **completadas** del POS guardadas desde la 1.9.0 (todavía no hay histórico anterior).
+
+**Técnico**
+
+- Migración 0014: `lines_json` y `pay_method` en `pos_sales` (se llenan al guardar; las ventas anteriores se
+  completan solas en el cron, 100 por vuelta) y `names_json` en `pos_menu` para nombrar productos.
+- Las sumas se hacen en D1 (`json_each`), no en el Worker. `GET /api/admin/ventas?days=7|28|90`, solo gerentes.
+
 ## 1.12.1 · sin queso crema en el menú digital
 
 - La sección de **queso crema** ya no sale en `/menu`.

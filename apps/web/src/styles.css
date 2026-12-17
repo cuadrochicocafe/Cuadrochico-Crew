@@ -2478,3 +2478,149 @@ html.staff .dialog .btn.primary {
 .dm-sheet-foot .dm-sold {
   margin: 0 0 0.5rem;
 }
+
+/* ---------- Tablero de ventas (admin) */
+.sv-periods {
+  border: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.sv-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+}
+.sv-tile {
+  padding: 0.75rem;
+  border: 1px solid var(--s-line);
+  border-radius: 12px;
+  background: var(--s-card);
+}
+.sv-tile p {
+  margin: 0;
+}
+.sv-label,
+.sv-delta,
+.sv-muted {
+  color: var(--s-mut);
+  font-size: 0.85rem;
+}
+.sv-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sv-h {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1rem;
+}
+.sv-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 140px;
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--s-line);
+}
+.sv-bar {
+  flex: 1;
+  min-width: 2px;
+  background: var(--s-acc);
+  border-radius: 4px 4px 0 0;
+}
+.sv-axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--s-mut);
+  font-size: 0.8rem;
+  margin-top: 0.25rem;
+}
+.sv-table summary {
+  cursor: pointer;
+  color: var(--s-mut);
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+.sv-table table,
+.sv-list {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.sv-table th,
+.sv-table td,
+.sv-list th,
+.sv-list td {
+  padding: 0.35rem 0.25rem;
+  border-bottom: 1px solid var(--s-line);
+  text-align: right;
+}
+.sv-table th:first-child,
+.sv-table td:first-child,
+.sv-list th:first-child,
+.sv-list td:first-child {
+  text-align: left;
+}
+.sv-heat-wrap {
+  overflow-x: auto;
+}
+.sv-heat {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: 0.75rem;
+}
+.sv-heat caption {
+  text-align: left;
+  margin-bottom: 0.25rem;
+}
+.sv-hh {
+  color: var(--s-mut);
+  font-weight: 400;
+}
+.sv-cell {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--s-acc) var(--sv-a, 0%), var(--s-chip));
+}
+.sv-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sv-mods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.sv-pay {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.sv-pay-item {
+  margin-bottom: 0.6rem;
+}
+.sv-pay-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.sv-pay-bar {
+  display: block;
+  height: 8px;
+  margin-top: 0.2rem;
+  border-radius: 4px;
+  background: var(--s-acc);
+}
+.sv-foot {
+  margin-top: 1rem;
+}

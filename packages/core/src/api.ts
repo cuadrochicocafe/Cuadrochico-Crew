@@ -41,6 +41,27 @@ export function toPublicSettings(s: Settings): PublicSettings {
 }
 
 // GET /api/catalog
+/** `GET /api/admin/ventas?days=7|28|90`: tablero de ventas del POS (solo ventas completadas). */
+export interface SalesDashboard {
+  /** Días locales incluidos (de `from` a `to`, ambos incluidos). */
+  from: string;
+  to: string;
+  days: number;
+  totals: { cents: number; tickets: number };
+  /** El mismo número de días justo antes, para comparar. */
+  prev: { cents: number; tickets: number };
+  byDay: { date: string; cents: number; tickets: number }[];
+  /** Tickets por día de la semana (0 = lunes) y hora local (0–23). */
+  heat: number[][];
+  top: { name: string; qty: number; cents: number | null }[];
+  mods: { name: string; qty: number }[];
+  pay: { method: string; cents: number; tickets: number }[];
+  /** Tickets del periodo con productos leídos (los demás cuentan en totales pero no en productos). */
+  withLines: number;
+  /** Primer día con ventas guardadas. */
+  firstDay: string | null;
+}
+
 /** `GET /api/menu`: el menú digital para clientes; `menu` es null si todavía no se ha leído de PoloTab. */
 export interface PublicMenuResponse {
   menu: PublicMenu | null;

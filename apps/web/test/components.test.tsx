@@ -15,6 +15,7 @@ import { AdminPage, ConfigPanel } from '../src/pages/AdminPage';
 import { MenuPage } from '../src/pages/MenuPage';
 import { OrderView } from '../src/pages/OrderPage';
 import { PrivacyPage } from '../src/pages/PrivacyPage';
+import { SalesPanel } from '../src/pages/SalesPanel';
 import { matchRoute } from '../src/router';
 import { Checkout } from '../src/shop/Checkout';
 import { EMPTY_CUSTOMER } from '../src/shop/customer';
@@ -731,5 +732,60 @@ describe('MenuPage', () => {
   it('tiene su propia dirección', () => {
     expect(matchRoute('/menu')).toEqual({ name: 'menu' });
     expect(matchRoute('/menu/')).toEqual({ name: 'menu' });
+  });
+});
+
+describe('SalesPanel', () => {
+  const dash = {
+    from: '2026-12-11',
+    to: '2026-12-17',
+    days: 7,
+    totals: { cents: 22000, tickets: 4 },
+    prev: { cents: 20000, tickets: 4 },
+    byDay: Array.from({ length: 7 }, (_, i) => ({
+      date: `2026-12-${11 + i}`,
+      cents: i === 4 ? 22000 : 0,
+      tickets: i === 4 ? 4 : 0,
+    })),
+    heat: Array.from({ length: 7 }, (_, w) =>
+      Array.from({ length: 24 }, (_, h) => (w === 1 && h === 9 ? 3 : 0)),
+    ),
+    top: [
+      { name: 'Latte', qty: 3, cents: 19500 },
+      { name: 'Mocha', qty: 1, cents: null },
+    ],
+    mods: [{ name: 'Avena', qty: 2 }],
+    pay: [
+      { method: 'card', cents: 15000, tickets: 3 },
+      { method: 'cash', cents: 7000, tickets: 1 },
+    ],
+    withLines: 3,
+    firstDay: '2026-12-01',
+  };
+
+  it('carga al abrir y muestra totales, comparación, productos y formas de pago', async () => {
+    const f = vi.fn(
+      async (_url: string) =>
+        new Response(JSON.stringify(dash), { headers: { 'content-type': 'application/json' } }),
+    );
+    vi.stubGlobal('fetch', f);
+    const { container } = render(<SalesPanel token="t" />);
+    const details = container.querySelector('details') as HTMLDetailsElement;
+    details.open = true;
+    fireEvent(details, new Event('toggle'));
+    expect((await screen.findAllByText('$220')).length).toBeGreaterThan(0);
+    expect(String(f.mock.calls[0]?.[0])).toContain('/api/admin/ventas?days=7');
+    // Ventas y ticket promedio suben 10 %; los tickets quedan igual.
+    expect(screen.getAllByText('↑ 10 % más que los 7 días anteriores')).toHaveLength(2);
+    expect(screen.getByText('Igual que los 7 días anteriores')).toBeTruthy();
+    expect(screen.getByText(/desde el 1 de diciembre de 2026/)).toBeTruthy();
+    expect(screen.getByText('$55')).toBeTruthy(); // ticket promedio
+    expect(screen.getByRole('cell', { name: 'Latte' })).toBeTruthy();
+    expect(screen.getByText('—')).toBeTruthy();
+    expect(screen.getByText('Tarjeta')).toBeTruthy();
+    expect(screen.getByTitle('martes 9 h: 3 tickets')).toBeTruthy();
+    expect(screen.getByText(/1 tickets todavía sin productos leídos/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '28 días' }));
+    await waitFor(() => expect(String(f.mock.calls.at(-1)?.[0])).toContain('days=28'));
   });
 });
