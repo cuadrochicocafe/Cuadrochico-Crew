@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPublicMenu, pausedIds, withAvailability } from '../src/publicMenu';
+import { buildPublicMenu, describeMenuShape, pausedIds, withAvailability } from '../src/publicMenu';
 
 const CH = 'chan-pos';
 const now = new Date('2026-12-17T16:00:00Z');
@@ -164,5 +164,44 @@ describe('disponibilidad', () => {
     expect(items[0]?.groups[0]?.choices.map((c) => c.available)).toEqual([true, false]);
     // No cambia el menú guardado.
     expect(menu.sections[0]?.items[0]?.available).toBe(true);
+  });
+});
+
+describe('nombres en otros campos', () => {
+  it('lee title, displayName o el nombre dentro de item', () => {
+    const m = buildPublicMenu(
+      [
+        {
+          id: 'm',
+          title: 'Bebidas',
+          items: [
+            { id: 'a', title: 'Latte', prices: [price(65)] },
+            { id: 'b', displayName: 'Mocha', prices: [price(70)] },
+            { id: 'c', item: { id: 'c', name: 'Chai' }, prices: [price(60)] },
+          ],
+        },
+      ],
+      CH,
+      now,
+    );
+    expect(m?.sections[0]?.name).toBe('Bebidas');
+    expect(m?.sections[0]?.items.map((i) => i.name)).toEqual(['Latte', 'Mocha', 'Chai']);
+  });
+});
+
+describe('describeMenuShape', () => {
+  it('cuenta lo que entra y lo que no, y lista los campos', () => {
+    const text = describeMenuShape(raw, CH);
+    expect(text).toContain('Menús del canal: 4.');
+    expect(text).toContain('• «Café caliente»: 3 productos.');
+    expect(text).toContain(
+      'Productos que entran al menú digital: 4. Sin nombre: 0. Sin precio en el canal: 1.',
+    );
+    expect(text).toContain('Campos de un producto: id, name, prices, modifierGroups.');
+    expect(text).toContain('Campos de un precio: id, amount.');
+  });
+
+  it('dice qué llegó si no es una lista', () => {
+    expect(describeMenuShape({ data: [] }, CH)).toBe('PoloTab no mandó una lista de menús (llegó: data).');
   });
 });

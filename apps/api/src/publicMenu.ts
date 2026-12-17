@@ -5,11 +5,15 @@
  */
 import {
   buildPublicMenu,
+  describeMenuShape,
   type PauseSnapshot,
   type PublicMenu,
   pausedIds,
+  polotabMap,
   withAvailability,
 } from '@cuadrochico/core';
+import type { Env } from './env';
+import { polotabEnabled, polotabRequest } from './polotab';
 
 export async function savePublicMenu(
   db: D1Database,
@@ -40,4 +44,23 @@ export async function publicMenuNow(db: D1Database, now: Date): Promise<PublicMe
   if (!menuRow) return null;
   const snapshot = pauseRow?.snapshot_json ? (JSON.parse(pauseRow.snapshot_json) as PauseSnapshot) : null;
   return withAvailability(JSON.parse(menuRow.menu_json) as PublicMenu, pausedIds(snapshot, now));
+}
+
+/** Para el admin: lee el menú de PoloTab ahora, lo guarda si se puede y dice qué encontró. */
+export async function refreshPublicMenu(
+  env: Env,
+  now = new Date(),
+): Promise<{ ok: boolean; detail: string }> {
+  if (!polotabEnabled(env))
+    return { ok: false, detail: 'PoloTab no está configurado (falta POLOTAB_API_KEY).' };
+  const channelId = polotabMap.channelId;
+  const raw = await polotabRequest(env, `menus/v1/channels/${channelId}/menus`, {}, now.getTime());
+  const saved = await savePublicMenu(env.DB, raw, channelId, now);
+  const shape = describeMenuShape(raw, channelId);
+  return saved
+    ? { ok: true, detail: `Listo: el menú digital quedó actualizado. Ábrelo en /menu.\n\n${shape}` }
+    : {
+        ok: false,
+        detail: `No pude armar el menú digital con lo que mandó PoloTab. Copia esto y mándalo:\n\n${shape}`,
+      };
 }

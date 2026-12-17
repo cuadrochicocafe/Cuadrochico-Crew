@@ -261,6 +261,9 @@ export function ConfigPanel({ token }: { token: string }) {
       >
         Revisar pagos y ventas del POS
       </button>
+      <button type="button" class="s-btn sec" disabled={busy} onClick={() => void test({ channel: 'menu' })}>
+        Revisar menú digital
+      </button>
       {result && (
         <p class={result.ok ? 's-ok' : 'error'} role="status" style={{ whiteSpace: 'pre-wrap' }}>
           {result.detail}

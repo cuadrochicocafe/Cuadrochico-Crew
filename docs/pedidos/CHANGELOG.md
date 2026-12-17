@@ -4,6 +4,14 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.10.1 · revisar el menú digital
+
+**Para el equipo**
+
+- En `/admin` › Estado de la configuración, **Revisar menú digital** lee el menú de PoloTab en ese momento, lo
+  guarda y dice cuántos productos entraron (y, si no se pudo, qué mandó PoloTab para ajustarlo).
+- El menú digital ahora entiende nombres que PoloTab mande como `title` o `displayName`.
+
 ## 1.10.0 · menú digital en vivo (solo ver)
 
 **Para el equipo**
