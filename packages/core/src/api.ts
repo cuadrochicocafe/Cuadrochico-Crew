@@ -5,6 +5,7 @@
 import type { CancelProblem } from './cancellation';
 import type { Quote } from './pricing';
 import type { ProofProblem } from './proof';
+import type { PublicMenu } from './publicMenu';
 import type { DayAvailability, SlotProblem } from './schedule';
 import type { Menu, OrderInputRaw, PaymentMethod, PaymentPlan, Settings } from './schema';
 
@@ -40,6 +41,11 @@ export function toPublicSettings(s: Settings): PublicSettings {
 }
 
 // GET /api/catalog
+/** `GET /api/menu`: el menú digital para clientes; `menu` es null si todavía no se ha leído de PoloTab. */
+export interface PublicMenuResponse {
+  menu: PublicMenu | null;
+}
+
 export interface CatalogResponse {
   menu: Menu;
   settings: PublicSettings;

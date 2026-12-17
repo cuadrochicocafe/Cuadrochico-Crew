@@ -89,6 +89,12 @@ Igual que mayoreo, pero inmediato:
 | 3 · Lanzar | Liga en Instagram y Google, QR en tienda, aviso «listo» al cliente, total en el resumen diario. | Primera semana sin pedidos perdidos. |
 | 4 · Después | Pedir para otro día, favoritos/«lo de siempre», promociones por hora (ver dashboard), lealtad. | — |
 
+### 7.1 Avance
+
+- **1.10.0 · etapa 1 lista para revisar:** `/menu` muestra el menú del canal POS con precios, opciones y lo
+  pausado. Falta: revisar con el menú real que las secciones y los nombres salgan bien (los menús del canal son
+  las secciones; los productos sin precio se ocultan), fotos y descripciones (pestaña «Menú digital») y el QR.
+
 ## 8. Riesgos
 
 - **Hora pico:** sin cupo por bloque, la web puede llenar la barra. Por eso el cupo es parte de la etapa 2.

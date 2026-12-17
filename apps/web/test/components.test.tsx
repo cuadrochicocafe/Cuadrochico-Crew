@@ -12,6 +12,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { addLine, quoteCart } from '../src/order/cart';
 import { AdminPage, ConfigPanel } from '../src/pages/AdminPage';
+import { MenuPage } from '../src/pages/MenuPage';
 import { OrderView } from '../src/pages/OrderPage';
 import { PrivacyPage } from '../src/pages/PrivacyPage';
 import { matchRoute } from '../src/router';
@@ -640,5 +641,76 @@ describe('aviso de privacidad', () => {
   it('tiene su propia dirección', () => {
     expect(matchRoute('/privacidad')).toEqual({ name: 'privacy' });
     expect(matchRoute('/privacidad/')).toEqual({ name: 'privacy' });
+  });
+});
+
+describe('MenuPage', () => {
+  const menuBody = {
+    menu: {
+      menuAt: '2026-12-17T16:00:00.000Z',
+      sections: [
+        {
+          id: 'm1',
+          name: 'Café caliente',
+          items: [
+            {
+              id: 'latte',
+              name: 'Latte',
+              priceCents: 6500,
+              fromPrice: false,
+              available: true,
+              groups: [
+                {
+                  id: 'g',
+                  name: 'Tipo de leche',
+                  choices: [
+                    { id: 'a', name: 'Almendra', priceCents: 1200, available: false },
+                    { id: 'e', name: 'Entera', priceCents: 0, available: true },
+                  ],
+                },
+              ],
+            },
+            { id: 'am', name: 'Americano', priceCents: 5000, fromPrice: true, available: true, groups: [] },
+          ],
+        },
+        {
+          id: 'm2',
+          name: 'Cold brew',
+          items: [
+            { id: 'cb', name: 'Cold Brew', priceCents: 7500, fromPrice: false, available: false, groups: [] },
+          ],
+        },
+      ],
+    },
+  };
+  const stub = (body: unknown) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () => new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } }),
+      ),
+    );
+
+  it('muestra secciones, precios y lo que se acabó', async () => {
+    stub(menuBody);
+    render(<MenuPage />);
+    expect(await screen.findByRole('heading', { name: 'Latte' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Cold brew' }).getAttribute('href')).toBe('#cold-brew');
+    expect(screen.getByText('desde $50')).toBeTruthy();
+    expect(screen.getByText('Se acabó por hoy')).toBeTruthy();
+    expect(screen.getByText('· se acabó', { exact: false })).toBeTruthy();
+    // La opción pausada no muestra su precio.
+    expect(screen.queryByText('+$12', { exact: false })).toBeNull();
+  });
+
+  it('avisa si el menú todavía no está listo', async () => {
+    stub({ menu: null });
+    render(<MenuPage />);
+    expect(await screen.findByText(/no está disponible en este momento/)).toBeTruthy();
+  });
+
+  it('tiene su propia dirección', () => {
+    expect(matchRoute('/menu')).toEqual({ name: 'menu' });
+    expect(matchRoute('/menu/')).toEqual({ name: 'menu' });
   });
 });

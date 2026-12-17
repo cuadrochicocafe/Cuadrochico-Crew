@@ -17,6 +17,7 @@ export * from './polotabPauses';
 export * from './posSales';
 export * from './pricing';
 export * from './proof';
+export * from './publicMenu';
 export * from './reminders';
 export * from './schedule';
 export * from './schema';

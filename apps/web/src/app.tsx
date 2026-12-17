@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, apiErrorMessage, toApiError } from './api';
 import { contactLink, endDot, toCoreSettings } from './lib';
 import { AdminPage } from './pages/AdminPage';
+import { MenuPage } from './pages/MenuPage';
 import { OrderPage } from './pages/OrderPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { matchRoute, navigate, useLocation } from './router';
@@ -16,6 +17,8 @@ type Catalog =
 export function App() {
   const loc = useLocation();
   const route = matchRoute(loc.path);
+  // Páginas que no necesitan el catálogo de mayoreo para mostrarse.
+  const standalone = route.name === 'privacy' || route.name === 'menu';
   const [catalog, setCatalog] = useState<Catalog>({ status: 'loading' });
 
   const load = () => {
@@ -43,16 +46,23 @@ export function App() {
         >
           <img src="/logo_cuadrochico.svg" alt="Cuadrochico" width={160} height={42} />
         </a>
-        <p class="tagline">
-          Pedidos de mayoreo · <span class="hand">todo frío</span>
-        </p>
+        {route.name === 'menu' ? (
+          <p class="tagline">
+            Café de especialidad · <span class="hand">Monterrey</span>
+          </p>
+        ) : (
+          <p class="tagline">
+            Pedidos de mayoreo · <span class="hand">todo frío</span>
+          </p>
+        )}
       </header>
       <main id="main">
+        {route.name === 'menu' && <MenuPage />}
         {route.name === 'privacy' && (
           <PrivacyPage settings={catalog.status === 'ready' ? catalog.settings : undefined} />
         )}
-        {route.name !== 'privacy' && catalog.status === 'loading' && <p aria-live="polite">Cargando…</p>}
-        {route.name !== 'privacy' && catalog.status === 'error' && (
+        {!standalone && catalog.status === 'loading' && <p aria-live="polite">Cargando…</p>}
+        {!standalone && catalog.status === 'error' && (
           <div role="alert" class="error">
             <p>{catalog.message}</p>
             <button type="button" class="btn" onClick={load}>
@@ -60,7 +70,7 @@ export function App() {
             </button>
           </div>
         )}
-        {route.name !== 'privacy' && catalog.status === 'ready' && (
+        {!standalone && catalog.status === 'ready' && (
           <>
             {route.name === 'order-flow' && <ShopFlow menu={catalog.menu} settings={catalog.settings} />}
             {route.name === 'order' && (

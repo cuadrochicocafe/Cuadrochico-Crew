@@ -4,6 +4,21 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.10.0 · menú digital en vivo (solo ver)
+
+**Para el equipo**
+
+- Nueva página **`/menu`** con el menú del POS para clientes: secciones, precios y opciones (leches, jarabes).
+  Lo que se pausa en PoloTab sale tachado como «Se acabó por hoy» en segundos (con el webhook de pausas) o en
+  15 minutos como máximo; la página se actualiza sola cada 30 segundos.
+- Todavía no se puede pedir ni pagar (etapa 2). Las fotos y descripciones se agregan después de la sesión de
+  fotos.
+
+**Técnico**
+
+- `GET /api/menu` (caché pública de 15 s). El menú se guarda ya armado en `pos_menu` (migración 0012) con cada
+  lectura de precios de PoloTab; las pausas se aplican al servirlo. Reglas en `core/publicMenu.ts`.
+
 ## 1.9.0 · ventas del POS guardadas y revisión de pagos
 
 **Para el equipo**
