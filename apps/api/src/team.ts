@@ -33,8 +33,9 @@ import { cors } from 'hono/cors';
 import { readCatalog, syncCatalog } from './catalog';
 import type { AppEnv } from './env';
 import { syncExcelPrices } from './excel';
-import { notifySoldOut, readEntries, readStock, saveEntries } from './inbox';
+import { readEntries, readStock, saveEntries } from './inbox';
 import { type Actor, actorFor } from './staff';
+import { notifyTeamEntries } from './teamAlerts';
 
 /** La app del equipo vive en GitHub Pages; solo ella puede llamar desde el navegador. */
 export const TEAM_APP_ORIGIN = 'https://cuadrochicocafe.github.io';
@@ -488,7 +489,7 @@ team.post('/buzon', async (c) => {
     );
   const who = c.get('actor').name;
   const fresh = await saveEntries(c.env, parsed.data.entries, who);
-  if (fresh.length) c.executionCtx.waitUntil(notifySoldOut(c.env, fresh, who));
+  if (fresh.length) c.executionCtx.waitUntil(notifyTeamEntries(c.env, fresh, who));
   const body: InboxPostResponse = { saved: parsed.data.entries.map((e) => e.id) };
   return c.json(body);
 });

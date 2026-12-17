@@ -1,12 +1,13 @@
 import { dailySummary, localDate, type SummaryOrder } from '@cuadrochico/core';
 import { type Env, settingsFor } from './env';
 import type { OrderRow } from './orders';
+import { teamDigestText } from './teamAlerts';
 import { notifyTeam } from './telegram';
 
 /** Cron del resumen diario (7:31 en Monterrey = 13:31 UTC; Monterrey ya no cambia de horario). */
 export const DAILY_SUMMARY_CRON = '31 13 * * *';
 
-/** Manda al chat del equipo el resumen del día. Regresa el texto enviado, o null si no había nada. */
+/** Manda al chat del equipo el resumen del día (pedidos y equipo). Regresa el texto enviado, o null si no había nada. */
 export async function sendDailySummary(env: Env, now = new Date()): Promise<string | null> {
   const settings = settingsFor(env);
   const today = localDate(now, settings.timezone);
@@ -29,7 +30,16 @@ export async function sendDailySummary(env: Env, now = new Date()): Promise<stri
     proofUploadedAt: r.proof_uploaded_at,
     expiresAt: r.expires_at,
   }));
-  const text = dailySummary(orders, now, settings);
+  const ordersText = dailySummary(orders, now, settings);
+  // La parte del equipo no debe tumbar la de pedidos.
+  const team = await teamDigestText(env, now).catch((err) => {
+    console.error('resumen del equipo', err);
+    return null;
+  });
+  const text =
+    ordersText && team
+      ? `${ordersText}\n\n${team}`
+      : (ordersText ?? (team ? `☀️ Buenos días\n\n${team}` : null));
   if (text) await notifyTeam(env, text);
   return text;
 }

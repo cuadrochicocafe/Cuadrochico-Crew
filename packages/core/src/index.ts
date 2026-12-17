@@ -20,6 +20,7 @@ export * from './schedule';
 export * from './schema';
 export * from './summary';
 export * from './team';
+export * from './teamAlerts';
 export * from './teamCatalog';
 
 /** Menú y configuración por defecto, validados al importarse: un JSON mal editado falla en build y en pruebas, no en producción. */

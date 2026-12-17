@@ -16,7 +16,6 @@ import {
 import type { Env } from './env';
 import { timeout } from './http';
 import { activityStatement } from './team';
-import { notifyTeam } from './telegram';
 
 /** Una entrada importada del Form que ya tiene más de esto no se anota en Actividad (es historia vieja). */
 const ACTIVITY_MAX_AGE_MS = 2 * 86_400_000;
@@ -93,15 +92,6 @@ export async function saveEntries(
   }
   if (follow.length) await db.batch(follow);
   return fresh;
-}
-
-/** Aviso al chat del equipo cuando alguien marca algo agotado desde la app. */
-export async function notifySoldOut(env: Env, fresh: InboxEntryInput[], actor: string): Promise<void> {
-  for (const e of fresh) {
-    if (e.tipo !== 'agotado') continue;
-    const a = describeEntry(e.tipo, e.datos);
-    if (a) await notifyTeam(env, `🚫 Agotado (${actor}): ${a.item}${a.detail ? `\nNota: ${a.detail}` : ''}`);
-  }
 }
 
 /** Sin `since`, todo (como leía el CSV del Form); con `since`, solo lo que llegó después. */

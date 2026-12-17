@@ -63,13 +63,14 @@ fallara, el cliente ve un enlace para pedir por chat.
    una persona", borra la clave secreta con `npx wrangler secret delete TURNSTILE_SECRET` y revisa el
    hostname del widget.
 
-### 3. Avisos por Telegram (pedidos nuevos, pagos, cancelaciones y errores)
+### 3. Avisos por Telegram (pedidos, equipo, recordatorios y errores)
 
 **Qué hace:** el equipo recibe en un grupo de Telegram:
 - pedidos nuevos;
 - pagos confirmados;
 - cancelaciones, con el monto a devolver o la confirmación de que Mercado Pago ya reembolsó;
-- **alertas de errores** del sistema: máximo una cada 10 minutos por tipo, para no llenar el chat.
+- **alertas de errores** del sistema: máximo una cada 10 minutos por tipo, para no llenar el chat;
+- lo del **equipo** (conteos, cierres, agotados, horario) y los recordatorios: ver «Resumen diario y avisos».
 
 1. **Crear el bot:** en Telegram, busca **@BotFather**, escribe `/newbot` y sigue los pasos. Al final te da
    el **token del bot**.
@@ -241,8 +242,27 @@ venta doble). Para apagarlo, regresa `POLOTAB_ORDERS` a `"off"`.
 ### Resumen diario y avisos
 
 - Todos los días a las 7:31 llega al Telegram del equipo el **resumen del día**: pedidos de hoy y mañana por
-  hora (con lo que falta cobrar), comprobantes por revisar y transferencias que vencen en menos de 24 h. Si no
-  hay nada, no llega mensaje.
+  hora (con lo que falta cobrar), comprobantes por revisar y transferencias que vencen en menos de 24 h. Abajo
+  viene la parte del **equipo** (sección «👥 Equipo»):
+  - 📋 **Conteo semanal** de Cocina y Cafetería: quién y cuándo, o pendiente. El lunes dice «toca esta semana»;
+    desde el miércoles, si falta, sale con ⚠️.
+  - 🛒 **Por comprar** según el último conteo (insumos en el mínimo o abajo), por proveedor.
+  - 🧪 **Preparaciones por hacer** (en el mínimo o abajo) y 🕒 las que nadie ha anotado en más de 7 días.
+  - 🧹 **Tareas especiales de hoy**: las que no son diarias (semanales, mensuales, cada 4 meses…), con turno y
+    quién las hace, según la pestaña Tareas.
+  - 🌙 **Cierres de ayer**: si llegó el matutino y el vespertino (no revisa días cerrados por feriado).
+  - 🤒 Quién falta hoy y 📅 peticiones de horario **sin cubrir** de los próximos 3 días.
+  Si no hay pedidos ni catálogo del equipo, no llega mensaje.
+- A las **5:31 p. m.**, de miércoles a domingo, llega un ⏰ **recordatorio del conteo semanal** si a Cocina o a
+  Cafetería todavía les falta. El domingo avisa que es el último día. Si ya está, no llega nada.
+- **Al momento**, lo que el equipo manda desde la app (lo que entra por el Google Form de respaldo no se avisa):
+  - 🚫 agotados; 🛍️ pedidos extra y 🆘 los urgentes; 📣 avisos urgentes;
+  - 🌙 cada **cierre de turno**: cuántas tareas se hicieron, cuáles no y por qué, y las novedades (lo que dice
+    «Sin novedad» no se repite);
+  - 📋 cada **conteo semanal** completo con lo que quedó por comprar (los parciales no avisan);
+  - 🧪 preparaciones anotadas que quedaron en el mínimo o abajo (si todo está bien, no avisa);
+  - 📅 peticiones de cobertura, 🔁 de cambio y 🤒 ausencias; 🤝 quién aceptó, ↩️ cancelaciones y ❌ cuando la
+    persona a la que se le pidió dice que no.
 - Si una pestaña de la hoja del catálogo lleva **más de 24 h sin poder leerse**, llega un aviso (uno al día).
   La app sigue usando la última versión buena mientras tanto.
 

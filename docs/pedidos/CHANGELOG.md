@@ -4,6 +4,18 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.6.0 · avisos para gerentes en Telegram
+
+**Para el equipo**
+
+- El resumen de las 7:31 trae una sección **«👥 Equipo»**: estado del conteo semanal, lo que hay que comprar según
+  el último conteo, preparaciones por hacer o sin anotar en una semana, tareas especiales del día, si llegaron los
+  cierres de ayer y quién falta o qué turno sigue sin cubrir. Llega aunque no haya pedidos.
+- **Recordatorio a las 5:31 p. m.** (miércoles a domingo) si falta el conteo semanal de Cocina o Cafetería.
+- **Avisos al momento** de lo que manda la app: cierres de turno (tareas que no se hicieron y novedades), conteos
+  semanales con lo que quedó por comprar, preparaciones en el mínimo, pedidos extra y urgentes, avisos urgentes y
+  cambios de horario (peticiones, ausencias, quién cubre, cancelaciones).
+
 ## 1.5.1 · cerrado en Nochebuena y Fin de año
 
 **Para clientes**
