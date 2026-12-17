@@ -255,6 +255,13 @@ venta doble). Para apagarlo, regresa `POLOTAB_ORDERS` a `"off"`.
   - 🌙 **Cierres de ayer**: si llegó el matutino y el vespertino (no revisa días cerrados por feriado).
   - 🤒 Quién falta hoy y 📅 peticiones de horario **sin cubrir** de los próximos 3 días.
   Si no hay pedidos ni catálogo del equipo, no llega mensaje.
+- **Pausas del POS:** cuando alguien pausa algo en PoloTab porque se acabó, llega «⏸️ Pausado en el POS» y, al
+  quitar la pausa, «▶️ Disponible otra vez». Se agrupa por nombre: si pausan **todos** los productos que dicen
+  «Cold Brew», llega «Sin Cold Brew (pausaron sus 5 productos)» en vez de cinco líneas. Las leches, jarabes y el
+  grano salen con su grupo («Almendra (Tipo de leche)») y, si la pausa tiene hora de fin, «hasta las 9:00 p.m.».
+  Se revisa cada 15 minutos; si en PoloTab Developers el webhook tiene marcados los eventos
+  `unavailable_entity.created`, `.updated` y `.deleted`, llega a los ~20 segundos (junta las pausas seguidas en un
+  solo mensaje). El resumen de las 7:31 lista lo que **sigue pausado**, por si ya llegó y nadie le quitó la pausa.
 - A las **5:31 p. m.**, de miércoles a domingo, llega un ⏰ **recordatorio del conteo semanal** si a Cocina o a
   Cafetería todavía les falta. El domingo avisa que es el último día. Si ya está, no llega nada.
 - **Al momento**, lo que el equipo manda desde la app (lo que entra por el Google Form de respaldo no se avisa):

@@ -162,6 +162,8 @@ export interface Outbound {
     menus: unknown;
     tokenRequests: number;
     menuRequests: number;
+    /** Respuesta de /menus/v1/unavailable_entities (lo pausado en el POS). */
+    pauses: unknown[];
     /** Pedidos en el POS por id, como los guarda el simulador (con `totalAmount` calculado). */
     orders: Map<string, PosOrderMock>;
     /** Llamadas a /orders/v1/orders*, en orden. */
@@ -215,8 +217,10 @@ export function polotabMenu(over: { items?: Record<string, number>; options?: Re
   };
   const groups = Object.entries(polotabMap.modifierGroups).map(([g, ref]) => ({
     id: ref.modifierGroupId,
+    name: ref.name,
     modifierItems: Object.entries(ref.options).map(([o, opt]) => ({
       id: opt.itemId,
+      name: opt.name,
       prices: [ptPriceRow(over.options?.[`${g}/${o}`] ?? (g === 'jarabe' ? 5 : 0))],
     })),
   }));
@@ -235,6 +239,7 @@ export function polotabMenu(over: { items?: Record<string, number>; options?: Re
     const list = byMenu.get(ref.menuId) ?? [];
     list.push({
       id: ref.itemId,
+      name: ref.name,
       prices: [ptPriceRow(amounts[key] ?? 0)],
       modifierGroups: [...required, ...groups],
     });
@@ -309,6 +314,7 @@ export function mockOutbound(): Outbound {
       menus: polotabMenu(),
       tokenRequests: 0,
       menuRequests: 0,
+      pauses: [],
       orders: new Map(),
       orderCalls: [],
       orderStatus: 200,
@@ -432,6 +438,11 @@ export function mockOutbound(): Outbound {
       if (req.headers.get('authorization') !== 'Bearer pt-token')
         return json({ auth: false, message: 'Failed to authenticate cookie/token.' }, 500);
       return out.polotab.menus === null ? json({ message: 'down' }, 500) : json(out.polotab.menus);
+    }
+    if (url.host === 'api.polotab.com' && url.pathname === '/menus/v1/unavailable_entities') {
+      if (req.headers.get('authorization') !== 'Bearer pt-token')
+        return json({ auth: false, message: 'Failed to authenticate cookie/token.' }, 500);
+      return json(out.polotab.pauses);
     }
     if (url.host === 'api.polotab.com' && url.pathname.startsWith('/orders/v1/orders')) {
       const body = text ? (JSON.parse(text) as unknown) : null;
