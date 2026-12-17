@@ -74,6 +74,11 @@ nos va el dinero? Sin cargar el inventario en PoloTab: el costo lo calculamos no
 **Resumen semanal por Telegram** (lunes): ventas, ticket, top y bottom 5, margen bruto, merma, y 3 sugerencias
 concretas («el Cold Brew Tonic es caballo: +$5 sube el margen del mes ~$X»).
 
+## 4.1 Avance
+
+- **1.9.0:** cada venta del POS se guarda completa en `pos_sales` (webhook `orders.*` y cron cada 15 min,
+  máximo 10 nuevas y 5 abiertas por vuelta). Falta cargar el histórico anterior y leer las líneas.
+
 ## 5. Etapas
 
 | Etapa | Qué | Listo cuando |

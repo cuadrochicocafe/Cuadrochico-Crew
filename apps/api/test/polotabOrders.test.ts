@@ -381,8 +381,8 @@ describe('pedidos al POS de PoloTab', () => {
     expect(out.polotab.orderCalls.filter((c) => c.path.endsWith('/publish'))).toEqual([]);
   });
 
-  it('un aviso de un pedido que no es de la tienda no hace nada', async () => {
+  it('un aviso de un pedido que no es de la tienda no lo cambia (solo se lee para guardar la venta)', async () => {
     await posWebhook('11111111-1111-4111-8111-111111111111');
-    expect(out.polotab.orderCalls).toEqual([]);
+    expect(out.polotab.orderCalls.every((c) => c.method === 'GET')).toBe(true);
   });
 });

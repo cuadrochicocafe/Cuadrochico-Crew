@@ -466,6 +466,7 @@ export function mockOutbound(): Outbound {
         const discount = o.discounts.reduce((s, d) => s + d.amount, 0);
         return { ...o, totalAmount: Math.round((lines - discount) * 100) / 100 };
       };
+      if (!id && req.method === 'GET') return json([...out.polotab.orders.values()].map(withTotal));
       if (!id && req.method === 'POST') {
         const saved = withTotal(body as PosOrderMock);
         out.polotab.orders.set(saved.id, saved);

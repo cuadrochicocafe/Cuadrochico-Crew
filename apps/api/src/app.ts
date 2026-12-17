@@ -77,6 +77,7 @@ import {
   syncPolotabOrder,
 } from './polotabOrders';
 import { onPolotabPauseEvent } from './polotabPauses';
+import { posPaymentsReport, savePosSale } from './posSales';
 import { newOrderCode, safeEqual, sha256Hex } from './security';
 import { actorFor, login, publicStaff } from './staff';
 import { dailySummaryText } from './summary';
@@ -473,8 +474,11 @@ app.post('/api/webhooks/polotab', async (c) => {
     background(c, syncPolotabPrices(c.env, new Date(), { minIntervalMs: 30_000 }));
   if (type.startsWith('unavailable_entity.')) background(c, onPolotabPauseEvent(c.env));
   const id = body?.data?.id;
-  if (type.startsWith('orders.') && typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id))
+  if (type.startsWith('orders.') && typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id)) {
     background(c, onPolotabOrderEvent(c.env, id));
+    // Toda venta del POS se guarda para el tablero de números.
+    background(c, savePosSale(c.env, id));
+  }
   return c.json({ ok: true });
 });
 
@@ -735,6 +739,7 @@ app.get('/api/admin/estado', async (c) => {
 
 const AdminTestSchema = z.discriminatedUnion('channel', [
   z.object({ channel: z.literal('telegram'), samples: z.boolean().optional() }),
+  z.object({ channel: z.literal('polotab') }),
   z.object({ channel: z.literal('email'), to: z.email('correo no válido') }),
 ]);
 
@@ -746,7 +751,16 @@ app.post('/api/admin/estado/prueba', async (c) => {
   if (!parsed.success) return fail(c, 400, { error: 'validation', issues: zodIssues(parsed.error) });
   const who = c.get('actor').name;
   let body: AdminTestResponse;
-  if (parsed.data.channel === 'telegram' && parsed.data.samples) {
+  if (parsed.data.channel === 'polotab') {
+    try {
+      body = { ok: true, detail: await posPaymentsReport(c.env) };
+    } catch (err) {
+      body = {
+        ok: false,
+        detail: `PoloTab respondió con error: ${err instanceof Error ? err.message : String(err)}`,
+      };
+    }
+  } else if (parsed.data.channel === 'telegram' && parsed.data.samples) {
     // Un ejemplo de cada aviso del equipo y, al final, el resumen de las 7:31 con los datos de hoy.
     const now = new Date();
     const texts = teamAlertSamples(now, settingsFor(c.env));

@@ -7,6 +7,7 @@ import { importFormEntries } from './inbox';
 import { syncPolotabPrices } from './polotab';
 import { syncPolotabOrders } from './polotabOrders';
 import { syncPolotabPauses } from './polotabPauses';
+import { syncPosSales } from './posSales';
 import { DAILY_SUMMARY_CRON, sendDailySummary } from './summary';
 import { sendTeamReminder, TEAM_REMINDER_CRON } from './teamAlerts';
 
@@ -88,6 +89,13 @@ export default {
             await alertError(env, 'pedidos al POS de PoloTab', err);
           },
         ),
+    );
+    // Ventas del POS para el tablero de números (independiente: si falla, lo demás sigue).
+    ctx.waitUntil(
+      syncPosSales(env).then(
+        () => undefined,
+        (err) => console.error('ventas del POS', err),
+      ),
     );
     // Lo pausado en el POS (también llega por webhook; esto cubre si el webhook no llega). Si PoloTab falla, el
     // aviso de precios ya lo reporta.
