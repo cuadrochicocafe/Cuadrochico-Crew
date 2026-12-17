@@ -13,6 +13,7 @@ import type {
   CreateOrderResponse,
   OrderResponse,
   PublicMenuResponse,
+  SalesDashboard,
   StaffListResponse,
   StaffLoginResponse,
 } from '@cuadrochico/core';
@@ -145,6 +146,8 @@ const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
 
 export const adminApi = {
   config: (token: string) => request<AdminConfigResponse>('/api/admin/estado', { headers: bearer(token) }),
+  sales: (token: string, days: number) =>
+    request<SalesDashboard>(`/api/admin/ventas?days=${days}`, { headers: bearer(token) }),
   test: (token: string, body: AdminTestRequest) =>
     request<AdminTestResponse>('/api/admin/estado/prueba', {
       method: 'POST',

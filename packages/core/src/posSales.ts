@@ -58,3 +58,62 @@ export function describePosPayments(raw: unknown): string {
     })
     .join('\n');
 }
+
+// ---------- Líneas y pago de una venta, para el tablero (lo que la API no garantiza se lee con tolerancia)
+
+export interface PosSaleLine {
+  itemId: string;
+  /** Nombre si el pedido lo trae; si no, se busca después con el menú. */
+  name: string;
+  qty: number;
+  /** Importe de la línea si el pedido lo trae (centavos). */
+  cents: number | null;
+  /** Opciones elegidas (leche, jarabe…): id y nombre si viene. */
+  mods: { itemId: string; name: string; qty: number }[];
+}
+
+const numOr = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? x : d);
+const DEAD_LINE = /^(void|voided|cancel+ed|deleted|refunded)$/i;
+
+/** Productos de un pedido completo de PoloTab (`orderItems`), sin las líneas anuladas. */
+export function posSaleLines(raw: unknown): PosSaleLine[] {
+  if (!isObj(raw)) return [];
+  const list = Array.isArray(raw.orderItems) ? raw.orderItems : Array.isArray(raw.items) ? raw.items : [];
+  const out: PosSaleLine[] = [];
+  for (const l of list) {
+    if (!isObj(l) || l.deletedAt || DEAD_LINE.test(str(l.status))) continue;
+    const item = isObj(l.item) ? l.item : {};
+    const itemId = str(l.itemId) || str(item.id);
+    if (!itemId) continue;
+    const qty = Math.max(1, numOr(l.quantity, 1));
+    const amount = [l.totalAmount, l.subtotalAmount, l.amount, l.total].find(
+      (x): x is number => typeof x === 'number' && Number.isFinite(x),
+    );
+    const modsRaw = Array.isArray(l.orderItemModifiers) ? l.orderItemModifiers : [];
+    const mods = modsRaw.flatMap((m) => {
+      if (!isObj(m) || m.deletedAt) return [];
+      const mi = isObj(m.modifierItem) ? m.modifierItem : {};
+      const id = str(m.modifierItemId) || str(m.itemId) || str(mi.id);
+      return id
+        ? [{ itemId: id, name: str(m.name) || str(mi.name), qty: Math.max(1, numOr(m.quantity, 1)) }]
+        : [];
+    });
+    out.push({
+      itemId,
+      name: str(l.name) || str(l.itemName) || str(item.name),
+      qty,
+      cents: amount === undefined ? null : Math.round(amount * 100),
+      mods,
+    });
+  }
+  return out;
+}
+
+/** Forma de pago de la venta: la del pago (si hay varias distintas, «mixto»); '' si no tiene pagos. */
+export function posSalePayMethod(raw: unknown): string {
+  const payments = isObj(raw) && Array.isArray(raw.payments) ? raw.payments : [];
+  const methods = new Set(
+    payments.flatMap((p) => (isObj(p) && !p.deletedAt && str(p.paymentMethod) ? [str(p.paymentMethod)] : [])),
+  );
+  return methods.size === 0 ? '' : methods.size === 1 ? ([...methods][0] ?? '') : 'mixto';
+}

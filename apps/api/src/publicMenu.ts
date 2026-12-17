@@ -10,6 +10,7 @@ import {
   type PublicMenu,
   pausedIds,
   polotabMap,
+  posMenuNames,
   withAvailability,
 } from '@cuadrochico/core';
 import type { Env } from './env';
@@ -26,10 +27,11 @@ export async function savePublicMenu(
   if (!menu) return false;
   await db
     .prepare(
-      `INSERT INTO pos_menu (id, menu_json, saved_at) VALUES (1, ?, ?)
-       ON CONFLICT (id) DO UPDATE SET menu_json = excluded.menu_json, saved_at = excluded.saved_at`,
+      `INSERT INTO pos_menu (id, menu_json, saved_at, names_json) VALUES (1, ?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET menu_json = excluded.menu_json, saved_at = excluded.saved_at,
+         names_json = excluded.names_json`,
     )
-    .bind(JSON.stringify(menu), now.toISOString())
+    .bind(JSON.stringify(menu), now.toISOString(), JSON.stringify(posMenuNames(raw).names))
     .run();
   return true;
 }
