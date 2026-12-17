@@ -4,6 +4,13 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.7.0 · ejemplos de los avisos del equipo
+
+**Para el equipo**
+
+- En `/admin` › Estado de la configuración, el botón **Mandar ejemplos de los avisos del equipo** manda al grupo
+  de Telegram un ejemplo de cada aviso (marcado «🧪 EJEMPLO») y el resumen de las 7:31 con los datos de hoy.
+
 ## 1.6.0 · avisos para gerentes en Telegram
 
 **Para el equipo**
