@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { api, apiErrorMessage, toApiError } from '../api';
 
 /** Cada cuánto se vuelve a preguntar mientras la página está a la vista (una pausa en el POS debe verse pronto). */
-const REFRESH_MS = 30_000;
+const REFRESH_MS = 20_000;
 
 type State =
   | { status: 'loading' }

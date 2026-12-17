@@ -4,6 +4,22 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.11.0 · menú digital en vivo de verdad
+
+**Para el equipo**
+
+- Lo que se pausa en el POS sale como «Se acabó por hoy» en el menú digital en **menos de un minuto**, aunque
+  no llegue el webhook de PoloTab: al abrir `/menu`, si la última revisión de pausas tiene más de 30 s, se
+  vuelve a preguntar a PoloTab ahí mismo. La página se actualiza sola cada 20 s.
+- Productos nuevos, precios o productos desactivados se revisan cada 5 minutos mientras alguien tenga el menú
+  abierto (y al momento con el webhook del catálogo).
+- Una pausa vista así también avisa al Telegram de gerentes, como las demás.
+
+**Técnico**
+
+- Migración 0013: `checked_at` en `polotab_pauses` y `pos_menu` para que, aunque muchos clientes tengan el menú
+  abierto, se pregunte a PoloTab como máximo una vez cada 30 s (pausas) y cada 5 min (menú).
+
 ## 1.10.1 · revisar el menú digital
 
 **Para el equipo**

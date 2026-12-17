@@ -27,8 +27,9 @@ const menu = async () => {
 const items = async () => (await menu())?.sections.flatMap((s) => s.items) ?? [];
 
 describe('GET /api/menu', () => {
-  it('sin lectura de PoloTab regresa null', async () => {
-    expect(await menu()).toBeNull();
+  it('sin PoloTab configurado ni menú guardado regresa null', async () => {
+    const res = await call('/api/menu', {}, testEnv());
+    expect(((await res.json()) as PublicMenuResponse).menu).toBeNull();
   });
 
   it('se llena con la lectura de precios y apaga lo pausado', async () => {
@@ -58,7 +59,7 @@ describe('GET /api/menu', () => {
 
   it('se puede guardar en caché unos segundos', async () => {
     const res = await call('/api/menu', {}, on());
-    expect(res.headers.get('cache-control')).toBe('public, max-age=15');
+    expect(res.headers.get('cache-control')).toBe('public, max-age=10');
   });
 });
 
@@ -78,5 +79,41 @@ describe('Revisar menú digital (admin)', () => {
       ok: false,
       detail: 'PoloTab no está configurado (falta POLOTAB_API_KEY).',
     });
+  });
+});
+
+describe('menú en vivo (sin depender del webhook)', () => {
+  const pauseOf = (entityId: string | undefined) => ({
+    id: `p-${entityId}`,
+    entityId,
+    entityType: 'item',
+    unavailableUntil: '2030-01-01T00:00:00.000Z',
+  });
+  const matchaId = polotabMap.items['matcha-latte']?.itemId;
+  const chaiId = polotabMap.items['chai-latte']?.itemId;
+  const isOn = async (id: string | undefined) => (await items()).find((i) => i.id === id)?.available;
+
+  it('al abrir el menú revisa las pausas y lo agotado sale de inmediato', async () => {
+    await syncPolotabPrices(on());
+    out.polotab.pauses = [pauseOf(matchaId)];
+    expect(await isOn(matchaId)).toBe(false);
+    // Lo primero que se guarda no se avisa (ya estaba pausado antes de empezar a revisar).
+    expect(out.telegram).toEqual([]);
+  });
+
+  it('no pregunta a PoloTab más de una vez cada 30 s; después sí', async () => {
+    await syncPolotabPrices(on());
+    expect(await isOn(chaiId)).toBe(true);
+    out.polotab.pauses = [pauseOf(chaiId)];
+    expect(await isOn(chaiId)).toBe(true);
+    await env.DB.prepare("UPDATE polotab_pauses SET checked_at = '2000-01-01T00:00:00.000Z'").run();
+    expect(await isOn(chaiId)).toBe(false);
+    // Una pausa nueva vista así también avisa al chat de gerentes.
+    expect(out.telegram.at(-1)).toContain('⏸️ Pausado en el POS');
+  });
+
+  it('si todavía no hay menú guardado, lo lee', async () => {
+    await menu();
+    await vi.waitFor(async () => expect((await items()).length).toBeGreaterThan(0));
   });
 });
