@@ -76,6 +76,7 @@ import {
   publishNowProblem,
   syncPolotabOrder,
 } from './polotabOrders';
+import { onPolotabPauseEvent } from './polotabPauses';
 import { newOrderCode, safeEqual, sha256Hex } from './security';
 import { actorFor, login, publicStaff } from './staff';
 import { dailySummaryText } from './summary';
@@ -458,8 +459,8 @@ app.post('/api/orders/:code/cancel', async (c) => {
 
 /**
  * Webhook de PoloTab. Del aviso solo se usa el tipo y el id, nunca su contenido: un cambio de precio o de menú
- * dispara una lectura nueva del canal POS (máximo una cada 30 s) y un aviso de pedido hace que se vuelva a pedir
- * ese pedido a la API. Así un aviso falso no puede meter un precio ni cambiar un pedido. La documentación de
+ * dispara una lectura nueva del canal POS (máximo una cada 30 s), una pausa (algo que se acabó) hace que se revise
+ * lo pausado y un aviso de pedido hace que se vuelva a pedir ese pedido a la API. Así un aviso falso no puede meter un precio ni cambiar un pedido. La documentación de
  * PoloTab no dice cómo firma con el «secreto del webhook»; se registran los nombres de los encabezados (no sus
  * valores) para verificarlo con la primera entrega real.
  */
@@ -470,6 +471,7 @@ app.post('/api/webhooks/polotab', async (c) => {
   console.log('polotab webhook', type, [...c.req.raw.headers.keys()].join(','));
   if (POLOTAB_CATALOG_EVENT.test(type))
     background(c, syncPolotabPrices(c.env, new Date(), { minIntervalMs: 30_000 }));
+  if (type.startsWith('unavailable_entity.')) background(c, onPolotabPauseEvent(c.env));
   const id = body?.data?.id;
   if (type.startsWith('orders.') && typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id))
     background(c, onPolotabOrderEvent(c.env, id));

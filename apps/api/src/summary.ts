@@ -1,6 +1,7 @@
 import { dailySummary, localDate, type SummaryOrder } from '@cuadrochico/core';
 import { type Env, settingsFor } from './env';
 import type { OrderRow } from './orders';
+import { pausedDigestText } from './polotabPauses';
 import { teamDigestText } from './teamAlerts';
 import { notifyTeam } from './telegram';
 
@@ -31,15 +32,21 @@ export async function dailySummaryText(env: Env, now = new Date()): Promise<stri
     expiresAt: r.expires_at,
   }));
   const ordersText = dailySummary(orders, now, settings);
-  // La parte del equipo no debe tumbar la de pedidos.
-  const team = await teamDigestText(env, now).catch((err) => {
-    console.error('resumen del equipo', err);
-    return null;
-  });
+  // La parte del equipo y la del POS no deben tumbar la de pedidos.
+  const safe = (p: Promise<string | null>, what: string) =>
+    p.catch((err) => {
+      console.error(what, err);
+      return null;
+    });
+  const [team, paused] = await Promise.all([
+    safe(teamDigestText(env, now), 'resumen del equipo'),
+    safe(pausedDigestText(env, now), 'resumen de pausas del POS'),
+  ]);
+  const extra = [team, paused].filter(Boolean).join('\n\n') || null;
   const text =
-    ordersText && team
-      ? `${ordersText}\n\n${team}`
-      : (ordersText ?? (team ? `☀️ Buenos días\n\n${team}` : null));
+    ordersText && extra
+      ? `${ordersText}\n\n${extra}`
+      : (ordersText ?? (extra ? `☀️ Buenos días\n\n${extra}` : null));
   return text;
 }
 
