@@ -245,6 +245,14 @@ export function ConfigPanel({ token }: { token: string }) {
       >
         Mandar mensaje de prueba a Telegram
       </button>
+      <button
+        type="button"
+        class="s-btn sec"
+        disabled={busy}
+        onClick={() => void test({ channel: 'telegram', samples: true })}
+      >
+        Mandar ejemplos de los avisos del equipo
+      </button>
       {result && (
         <p class={result.ok ? 's-ok' : 'error'} role="status">
           {result.detail}

@@ -75,6 +75,19 @@ describe('mensajes de prueba', () => {
     expect(out.telegram.at(-1)).toMatch(/Mensaje de prueba de Rudy/);
   });
 
+  it('manda un ejemplo de cada aviso del equipo', async () => {
+    out.telegram.length = 0;
+    const res = await as(await session(STAFF.manager), '/api/admin/estado/prueba', {
+      method: 'POST',
+      json: { channel: 'telegram', samples: true },
+    });
+    const body = (await res.json()) as AdminTestResponse;
+    expect(body.ok).toBe(true);
+    expect(body.detail).toBe(`Listo: se mandaron ${out.telegram.length} ejemplos al chat del equipo.`);
+    expect(out.telegram.length).toBeGreaterThanOrEqual(13);
+    expect(out.telegram.every((t) => t.startsWith('🧪'))).toBe(true);
+  });
+
   it('manda un correo de prueba y explica si falla', async () => {
     const token = await session(STAFF.manager);
     const ok = (await (
