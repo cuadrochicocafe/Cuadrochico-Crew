@@ -219,7 +219,7 @@ describe('describeMenuShape', () => {
 });
 
 describe('secciones ocultas', () => {
-  it('quita Pan de Pan, galletas, merch y extras (sin importar acentos ni mayúsculas)', () => {
+  it('quita Pan de Pan, galletas, merch, extras y queso crema (sin importar acentos ni mayúsculas)', () => {
     const sec = (name: string, item: string) => ({
       id: name,
       name,
@@ -232,6 +232,7 @@ describe('secciones ocultas', () => {
         sec('Galletas', 'Galleta de avena'),
         sec('Merch', 'Taza'),
         sec('Extras', 'Shot extra'),
+        sec('Queso Crema', 'Queso crema de chipotle'),
         { id: 'x', name: 'Comida', items: [{ id: 'p', name: 'Pan de Pan · Baguette', prices: [price(40)] }] },
       ],
       CH,
