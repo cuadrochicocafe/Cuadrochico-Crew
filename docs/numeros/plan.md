@@ -77,7 +77,10 @@ concretas («el Cold Brew Tonic es caballo: +$5 sube el margen del mes ~$X»).
 ## 4.1 Avance
 
 - **1.9.0:** cada venta del POS se guarda completa en `pos_sales` (webhook `orders.*` y cron cada 15 min,
-  máximo 10 nuevas y 5 abiertas por vuelta). Falta cargar el histórico anterior y leer las líneas.
+  máximo 10 nuevas y 5 abiertas por vuelta). Falta cargar el histórico anterior.
+- **1.13.0 · etapa 1 (ventas) en `/admin`:** totales contra el periodo anterior, por día, mapa de calor día × hora,
+  lo más vendido, opciones y formas de pago. Siguiente: confirmar con ventas reales que los productos y nombres se
+  lean bien, cargar el histórico, y la etapa 2 (equivalencias POS ↔ receta y margen).
 
 ## 5. Etapas
 

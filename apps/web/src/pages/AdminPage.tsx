@@ -21,6 +21,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { ApiRequestError, adminApi, apiErrorMessage, staffApi, toApiError } from '../api';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { formatInstant, formatLocalDate, plural } from '../lib';
+import { SalesPanel } from './SalesPanel';
 import {
   IconAlert,
   IconBag,
@@ -145,6 +146,7 @@ export function AdminPage({ settings, highlight = null }: { settings: Settings; 
         highlight={highlight}
         onUnauthorized={logout}
       />
+      {session.role === 'manager' && <SalesPanel token={session.token} />}
       {session.role === 'manager' && <ConfigPanel token={session.token} />}
     </div>
   );

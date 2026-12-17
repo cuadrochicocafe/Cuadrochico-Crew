@@ -78,7 +78,7 @@ import {
   syncPolotabOrder,
 } from './polotabOrders';
 import { onPolotabPauseEvent } from './polotabPauses';
-import { posPaymentsReport, savePosSale } from './posSales';
+import { posPaymentsReport, salesDashboard, savePosSale } from './posSales';
 import { publicMenuNow, refreshLiveMenu, refreshPublicMenu } from './publicMenu';
 import { newOrderCode, safeEqual, sha256Hex } from './security';
 import { actorFor, login, publicStaff } from './staff';
@@ -743,6 +743,16 @@ const managerOnly = (c: C) =>
   c.get('actor').role === 'manager'
     ? null
     : fail(c, 403, { error: 'forbidden', message: 'Solo un gerente puede ver la configuración.' });
+
+// Tablero de ventas del POS (gerentes).
+app.get('/api/admin/ventas', async (c) => {
+  const denied = managerOnly(c);
+  if (denied) return denied;
+  const days = Number(c.req.query('days') ?? 7);
+  if (![7, 28, 90].includes(days))
+    return fail(c, 400, { error: 'validation', issues: [{ path: 'days', message: 'Usa 7, 28 o 90.' }] });
+  return c.json(await salesDashboard(c.env, days));
+});
 
 app.get('/api/admin/estado', async (c) => {
   const denied = managerOnly(c);
