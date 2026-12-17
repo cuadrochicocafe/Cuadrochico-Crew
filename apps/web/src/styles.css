@@ -2215,3 +2215,115 @@ html.staff .dialog .btn.primary {
   display: block;
   margin-top: 2px;
 }
+
+/* ---------- Menú digital (/menu) */
+.dm-title {
+  font-family: var(--display);
+  font-size: 2rem;
+  margin: 0.25rem 0 0.25rem;
+  color: var(--blue);
+}
+.dm-note {
+  color: var(--muted);
+  margin: 0 0 1rem;
+}
+.dm-nav {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding: 0.5rem 0;
+  margin: 0 0 0.5rem;
+  background: var(--cream);
+  scrollbar-width: none;
+}
+.dm-chip {
+  flex: none;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--blue);
+  text-decoration: none;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dm-section {
+  scroll-margin-top: 3.5rem;
+  margin: 1.25rem 0;
+}
+.dm-section h2 {
+  font-family: var(--display);
+  color: var(--blue);
+  margin: 0 0 0.5rem;
+}
+.dm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.dm-item {
+  padding: 0.8rem 1rem;
+}
+.dm-item + .dm-item {
+  border-top: 1px solid var(--line);
+}
+.dm-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+.dm-name {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0;
+  color: var(--blue);
+}
+.dm-price {
+  flex: none;
+  font-weight: 600;
+  color: var(--blue);
+}
+.dm-item.is-off .dm-name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.dm-item.is-off .dm-price {
+  color: var(--accent-text);
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+.dm-opts summary {
+  cursor: pointer;
+  color: var(--accent-text);
+  font-size: 0.9rem;
+  margin-top: 0.35rem;
+  min-height: 24px;
+}
+.dm-group-name {
+  margin: 0.5rem 0 0.15rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.dm-group ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.95rem;
+}
+.dm-group li.is-off {
+  color: var(--muted);
+}
+.dm-group li.is-off .dm-choice {
+  text-decoration: line-through;
+}
+.dm-extra {
+  color: var(--muted);
+}

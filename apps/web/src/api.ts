@@ -12,6 +12,7 @@ import type {
   CreateOrderRequest,
   CreateOrderResponse,
   OrderResponse,
+  PublicMenuResponse,
   StaffListResponse,
   StaffLoginResponse,
 } from '@cuadrochico/core';
@@ -129,6 +130,7 @@ const enc = encodeURIComponent;
 
 export const api = {
   catalog: () => request<CatalogResponse>('/api/catalog'),
+  menu: () => request<PublicMenuResponse>('/api/menu'),
   availability: (drinks: number, days: number) =>
     request<AvailabilityResponse>(`/api/availability${q({ drinks, days })}`),
   createOrder: (body: CreateOrderRequest) =>

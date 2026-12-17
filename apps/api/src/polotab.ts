@@ -18,6 +18,7 @@ import {
 } from '@cuadrochico/core';
 import type { Env } from './env';
 import { timeout } from './http';
+import { savePublicMenu } from './publicMenu';
 import { notifyTeam } from './telegram';
 
 const API = 'https://api.polotab.com/';
@@ -230,6 +231,13 @@ export async function syncPolotabPrices(
   )
     .bind(JSON.stringify(merged), nowIso, nowIso, problemsKey, problems.length ? problemsKey : '[]')
     .run();
+
+  // El menú digital sale de la misma lectura; si falla, los precios de mayoreo ya quedaron guardados.
+  try {
+    await savePublicMenu(env.DB, raw, map.channelId, now);
+  } catch (err) {
+    console.error('menú digital', err);
+  }
 
   if (changes.length)
     await notifyTeam(
