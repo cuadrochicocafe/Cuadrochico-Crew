@@ -217,7 +217,10 @@ export interface AdminConfigResponse {
 }
 
 // POST /api/admin/estado/prueba — manda un mensaje de prueba. Responde { ok, detail }.
-export type AdminTestRequest = { channel: 'telegram'; samples?: boolean } | { channel: 'email'; to: string };
+export type AdminTestRequest =
+  | { channel: 'telegram'; samples?: boolean }
+  | { channel: 'polotab' }
+  | { channel: 'email'; to: string };
 export interface AdminTestResponse {
   ok: boolean;
   detail: string;

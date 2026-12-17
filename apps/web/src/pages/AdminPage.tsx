@@ -253,8 +253,16 @@ export function ConfigPanel({ token }: { token: string }) {
       >
         Mandar ejemplos de los avisos del equipo
       </button>
+      <button
+        type="button"
+        class="s-btn sec"
+        disabled={busy}
+        onClick={() => void test({ channel: 'polotab' })}
+      >
+        Revisar pagos y ventas del POS
+      </button>
       {result && (
-        <p class={result.ok ? 's-ok' : 'error'} role="status">
+        <p class={result.ok ? 's-ok' : 'error'} role="status" style={{ whiteSpace: 'pre-wrap' }}>
           {result.detail}
         </p>
       )}

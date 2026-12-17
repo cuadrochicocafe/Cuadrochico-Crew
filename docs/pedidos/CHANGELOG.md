@@ -4,6 +4,16 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.9.0 · ventas del POS guardadas y revisión de pagos
+
+**Para el equipo**
+
+- Desde esta versión se guarda cada venta del POS (pedido completo con líneas y pagos) para el tablero de
+  números: al momento por webhook y cada 15 minutos de respaldo.
+- En `/admin` › Estado de la configuración, **Revisar pagos y ventas del POS** dice cuántas ventas hay guardadas
+  y cómo quedó registrado el pago de las últimas ventas de $2 o menos (la venta de prueba de $1 con la terminal
+  «Online»), para ajustar los pagos de Mercado Pago.
+
 ## 1.8.0 · avisos de lo que se pausa en el POS
 
 **Para el equipo**
