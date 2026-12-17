@@ -18,6 +18,9 @@ export interface PublicChoice {
 export interface PublicGroup {
   id: string;
   name: string;
+  /** Cuántas hay que elegir como mínimo (1 = obligatorio) y como máximo (1 = solo una). */
+  min: number;
+  max: number;
   choices: PublicChoice[];
 }
 
@@ -62,6 +65,42 @@ const prices = (x: unknown): Price[] =>
   ) as Price[];
 
 const cents = (amount: number) => Math.round(amount * 100);
+
+/** Secciones del POS que no van en el menú para clientes (se compara sin acentos ni mayúsculas). */
+export const HIDDEN_MENU_SECTIONS = ['pan de pan', 'galleta', 'merch', 'extra'];
+/** Productos que no van aunque estén en otra sección. */
+export const HIDDEN_MENU_ITEMS = ['pan de pan', 'merch'];
+
+const plain = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+const hiddenSection = (name: string) => HIDDEN_MENU_SECTIONS.some((w) => plain(name).includes(w));
+const hiddenItem = (name: string) => HIDDEN_MENU_ITEMS.some((w) => plain(name).includes(w));
+
+const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : null);
+const firstNum = (x: Record<string, unknown>, keys: string[]) => {
+  for (const k of keys) {
+    const n = num(x[k]);
+    if (n !== null) return n;
+  }
+  return null;
+};
+
+/**
+ * Cuántas opciones se eligen en un grupo. Se usan los límites del POS si los manda; si no: una sola, y
+ * obligatoria cuando hay una opción sin costo (la leche entera es la de siempre), opcional si todas cuestan
+ * (un jarabe se agrega o no).
+ */
+function groupLimits(raw: Record<string, unknown>, choices: PublicChoice[]): { min: number; max: number } {
+  const required = raw.required === true || raw.isRequired === true ? 1 : null;
+  const min = firstNum(raw, ['min', 'minimum', 'minSelections', 'minQuantity', 'minChoices']) ?? required;
+  const max = firstNum(raw, ['max', 'maximum', 'maxSelections', 'maxQuantity', 'maxChoices']);
+  const cap = max && max > 0 ? Math.min(max, choices.length) : 1;
+  const lo = min ?? (choices.some((c) => c.priceCents === 0) ? 1 : 0);
+  return { min: Math.min(lo, cap), max: cap };
+}
 
 /** El nombre visible: PoloTab puede mandarlo como `name`, `title`, `displayName` o dentro de `item`. */
 function labelOf(x: Record<string, unknown>): string {
@@ -126,7 +165,8 @@ function group(raw: unknown, channelId: string, names: Map<string, string>): Pub
   }
   // Un grupo de una sola opción gratis es un ajuste interno del POS (Tolva, Frío): no le dice nada al cliente.
   if (!choices.length || (choices.length === 1 && choices[0]?.priceCents === 0)) return null;
-  return { id, name, choices };
+  const { min, max } = groupLimits(raw, choices);
+  return { id, name, min, max, choices };
 }
 
 /**
@@ -142,6 +182,7 @@ export function buildPublicMenu(raw: unknown, channelId: string, now: Date): Pub
   for (const m of raw) {
     if (!isObj(m)) continue;
     const name = labelOf(m) || 'Menú';
+    if (hiddenSection(name)) continue;
     const menuGroups = new Map<string, unknown>();
     for (const g of arr(m.modifierGroups)) if (isObj(g) && str(g.id)) menuGroups.set(str(g.id), g);
     const items: PublicItem[] = [];
@@ -149,7 +190,7 @@ export function buildPublicMenu(raw: unknown, channelId: string, now: Date): Pub
       if (!isObj(it)) continue;
       const id = str(it.id);
       const itemName = labelOf(it) || names.get(id) || '';
-      if (!id || !itemName || seen.has(id)) continue;
+      if (!id || !itemName || seen.has(id) || hiddenItem(itemName)) continue;
       const price = itemPrice(it.prices, channelId);
       if (!price) continue;
       seen.add(id);
@@ -191,16 +232,21 @@ export function pausedIds(snapshot: PauseSnapshot | null, now: Date): Set<string
 export function withAvailability(menu: PublicMenu, paused: ReadonlySet<string>): PublicMenu {
   return {
     ...menu,
-    sections: menu.sections.map((s) => ({
-      ...s,
-      items: s.items.map((it) => {
-        const groups = it.groups.map((g) => ({
-          ...g,
-          choices: g.choices.map((c) => ({ ...c, available: !paused.has(c.id) })),
-        }));
-        return { ...it, groups, available: !paused.has(it.id) };
-      }),
-    })),
+    sections: menu.sections
+      .filter((s) => !hiddenSection(s.name))
+      .map((s) => ({
+        ...s,
+        items: s.items.map((it) => {
+          const groups = it.groups.map((g) => ({
+            ...g,
+            // Menús guardados antes de la 1.12 no traen límites: una sola, opcional.
+            min: g.min ?? 0,
+            max: g.max ?? 1,
+            choices: g.choices.map((c) => ({ ...c, available: !paused.has(c.id) })),
+          }));
+          return { ...it, groups, available: !paused.has(it.id) };
+        }),
+      })),
   };
 }
 
@@ -239,6 +285,58 @@ export function describeMenuShape(raw: unknown, channelId: string): string {
     lines.push(`Campos de un producto: ${Object.keys(firstItem).join(', ')}.`);
     const p = arr(firstItem.prices)[0];
     if (isObj(p)) lines.push(`Campos de un precio: ${Object.keys(p).join(', ')}.`);
+    const g = arr(firstItem.modifierGroups).find(isObj);
+    if (g) lines.push(`Campos de un grupo de opciones: ${Object.keys(g).join(', ')}.`);
   }
   return lines.join('\n');
+}
+
+// ---------- Armar una bebida en la ficha del producto
+
+/** Lo elegido en cada grupo: id del grupo → ids de opciones. */
+export type MenuSelection = Record<string, string[]>;
+
+/** Lo que sale elegido al abrir la ficha: en los grupos obligatorios, la primera opción disponible sin costo. */
+export function defaultSelection(item: PublicItem): MenuSelection {
+  const sel: MenuSelection = {};
+  for (const g of item.groups) {
+    const free = g.choices.find((c) => c.available && c.priceCents === 0);
+    const first = free ?? g.choices.find((c) => c.available);
+    sel[g.id] = g.min > 0 && first ? [first.id] : [];
+  }
+  return sel;
+}
+
+/**
+ * Tocar una opción: en grupos de una sola, la cambia (y la quita si se vuelve a tocar y no es obligatoria); en
+ * grupos de varias, la agrega o la quita sin pasar del máximo. Las agotadas no se pueden elegir.
+ */
+export function toggleChoice(
+  item: PublicItem,
+  sel: MenuSelection,
+  groupId: string,
+  choiceId: string,
+): MenuSelection {
+  const g = item.groups.find((x) => x.id === groupId);
+  const c = g?.choices.find((x) => x.id === choiceId);
+  if (!g || !c?.available) return sel;
+  const cur = sel[groupId] ?? [];
+  let next: string[];
+  if (cur.includes(choiceId)) next = cur.length > g.min ? cur.filter((x) => x !== choiceId) : cur;
+  else if (g.max <= 1) next = [choiceId];
+  else next = cur.length < g.max ? [...cur, choiceId] : cur;
+  return next === cur ? sel : { ...sel, [groupId]: next };
+}
+
+/** Precio con lo elegido. */
+export function selectionTotal(item: PublicItem, sel: MenuSelection): number {
+  let total = item.priceCents;
+  for (const g of item.groups)
+    for (const id of sel[g.id] ?? []) total += g.choices.find((c) => c.id === id)?.priceCents ?? 0;
+  return total;
+}
+
+/** Grupos obligatorios sin elegir (p. ej. si se agotaron todas sus opciones). */
+export function missingGroups(item: PublicItem, sel: MenuSelection): string[] {
+  return item.groups.filter((g) => (sel[g.id]?.length ?? 0) < g.min).map((g) => g.name);
 }

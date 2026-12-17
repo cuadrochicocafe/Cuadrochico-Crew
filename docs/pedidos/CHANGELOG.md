@@ -4,6 +4,23 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.12.0 · ficha para armar la bebida y menú más limpio
+
+**Para el equipo**
+
+- El menú digital ya no muestra **Pan de Pan, galletas, merch ni extras** (la lista está en
+  `HIDDEN_MENU_SECTIONS` de `core/publicMenu.ts`).
+- Al tocar un producto se abre una **ficha** desde abajo: las opciones son botones (leche: elige 1; jarabe:
+  opcional), lo agotado sale punteado y no se puede elegir, y el **total** cambia al momento. El botón «Pedir en
+  línea» dice «muy pronto» hasta la etapa 2.
+- Si algo se agota con la ficha abierta, se quita solo.
+
+**Técnico**
+
+- Los grupos guardan `min` y `max` (del POS si los manda; si no, una sola y obligatoria cuando hay una opción sin
+  costo). «Revisar menú digital» ahora lista los campos de un grupo para confirmar los límites reales.
+- Reglas de la ficha en core: `defaultSelection`, `toggleChoice`, `selectionTotal`, `missingGroups`.
+
 ## 1.11.0 · menú digital en vivo de verdad
 
 **Para el equipo**
