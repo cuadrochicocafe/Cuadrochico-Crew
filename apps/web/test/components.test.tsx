@@ -663,9 +663,12 @@ describe('MenuPage', () => {
                 {
                   id: 'g',
                   name: 'Tipo de leche',
+                  min: 1,
+                  max: 1,
                   choices: [
                     { id: 'a', name: 'Almendra', priceCents: 1200, available: false },
                     { id: 'e', name: 'Entera', priceCents: 0, available: true },
+                    { id: 'v', name: 'Avena', priceCents: 1200, available: true },
                   ],
                 },
               ],
@@ -694,13 +697,29 @@ describe('MenuPage', () => {
   it('muestra secciones, precios y lo que se acabó', async () => {
     stub(menuBody);
     render(<MenuPage />);
-    expect(await screen.findByRole('heading', { name: 'Latte' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Latte/ })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Cold brew' }).getAttribute('href')).toBe('#cold-brew');
     expect(screen.getByText('desde $50')).toBeTruthy();
     expect(screen.getByText('Se acabó por hoy')).toBeTruthy();
-    expect(screen.getByText('· se acabó', { exact: false })).toBeTruthy();
-    // La opción pausada no muestra su precio.
-    expect(screen.queryByText('+$12', { exact: false })).toBeNull();
+    // Lo agotado no se puede abrir.
+    expect(screen.queryByRole('button', { name: /Cold Brew/ })).toBeNull();
+  });
+
+  it('la ficha deja armar la bebida y suma el precio', async () => {
+    stub(menuBody);
+    render(<MenuPage />);
+    fireEvent.click(await screen.findByRole('button', { name: /Latte/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Latte' });
+    const s = within(sheet);
+    expect(s.getByText('$65', { selector: 'strong' })).toBeTruthy();
+    const entera = s.getByRole('radio', { name: /Entera/ }) as HTMLInputElement;
+    const almendra = s.getByRole('radio', { name: /Almendra/ }) as HTMLInputElement;
+    expect(entera.checked).toBe(true);
+    expect(almendra.disabled).toBe(true);
+    expect(s.getByText('se acabó')).toBeTruthy();
+    fireEvent.click(s.getByRole('radio', { name: /Avena/ }));
+    expect(s.getByText('$77', { selector: 'strong' })).toBeTruthy();
+    expect((s.getByRole('button', { name: /muy pronto/ }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('avisa si el menú todavía no está listo', async () => {

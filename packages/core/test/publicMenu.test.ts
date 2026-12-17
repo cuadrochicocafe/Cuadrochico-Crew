@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { buildPublicMenu, describeMenuShape, pausedIds, withAvailability } from '../src/publicMenu';
+import {
+  buildPublicMenu,
+  defaultSelection,
+  describeMenuShape,
+  missingGroups,
+  type PublicItem,
+  pausedIds,
+  selectionTotal,
+  toggleChoice,
+  withAvailability,
+} from '../src/publicMenu';
 
 const CH = 'chan-pos';
 const now = new Date('2026-12-17T16:00:00Z');
@@ -73,6 +83,8 @@ describe('buildPublicMenu', () => {
       {
         id: 'g-leche',
         name: 'Tipo de leche',
+        min: 1,
+        max: 1,
         choices: [
           { id: 'entera', name: 'Entera', priceCents: 0, available: true },
           { id: 'almendra', name: 'Almendra', priceCents: 1200, available: true },
@@ -203,5 +215,146 @@ describe('describeMenuShape', () => {
 
   it('dice qué llegó si no es una lista', () => {
     expect(describeMenuShape({ data: [] }, CH)).toBe('PoloTab no mandó una lista de menús (llegó: data).');
+  });
+});
+
+describe('secciones ocultas', () => {
+  it('quita Pan de Pan, galletas, merch y extras (sin importar acentos ni mayúsculas)', () => {
+    const sec = (name: string, item: string) => ({
+      id: name,
+      name,
+      items: [{ id: item, name: item, prices: [price(50)] }],
+    });
+    const m = buildPublicMenu(
+      [
+        sec('Café', 'Latte'),
+        sec('PAN DE PAN', 'Concha'),
+        sec('Galletas', 'Galleta de avena'),
+        sec('Merch', 'Taza'),
+        sec('Extras', 'Shot extra'),
+        { id: 'x', name: 'Comida', items: [{ id: 'p', name: 'Pan de Pan · Baguette', prices: [price(40)] }] },
+      ],
+      CH,
+      now,
+    );
+    expect(m?.sections.map((s) => s.name)).toEqual(['Café']);
+  });
+
+  it('también al servir un menú guardado antes', () => {
+    const saved = { menuAt: '', sections: [{ id: 'm', name: 'Merch', items: [] }] };
+    expect(withAvailability(saved, new Set()).sections).toEqual([]);
+  });
+});
+
+describe('límites de los grupos', () => {
+  const groupWith = (extra: Record<string, unknown>, prices: number[]) =>
+    buildPublicMenu(
+      [
+        {
+          id: 'm',
+          name: 'Bebidas',
+          items: [
+            {
+              id: 'x',
+              name: 'Latte',
+              prices: [price(60)],
+              modifierGroups: [
+                {
+                  id: 'g',
+                  name: 'Jarabe',
+                  ...extra,
+                  modifierItems: prices.map((a, i) => ({ id: `c${i}`, name: `Op ${i}`, prices: [price(a)] })),
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      CH,
+      now,
+    )?.sections[0]?.items[0]?.groups[0];
+
+  it('usa los del POS si vienen', () => {
+    expect(groupWith({ minSelections: 0, maxSelections: 3 }, [10, 10, 10, 10])).toMatchObject({
+      min: 0,
+      max: 3,
+    });
+    expect(groupWith({ required: true }, [10, 10])).toMatchObject({ min: 1, max: 1 });
+  });
+
+  it('si no vienen: una sola; obligatoria si hay una sin costo', () => {
+    expect(groupWith({}, [0, 12])).toMatchObject({ min: 1, max: 1 });
+    expect(groupWith({}, [10, 10])).toMatchObject({ min: 0, max: 1 });
+  });
+});
+
+describe('armar la bebida', () => {
+  const item: PublicItem = {
+    id: 'latte',
+    name: 'Latte',
+    priceCents: 6500,
+    fromPrice: false,
+    available: true,
+    groups: [
+      {
+        id: 'leche',
+        name: 'Leche',
+        min: 1,
+        max: 1,
+        choices: [
+          { id: 'entera', name: 'Entera', priceCents: 0, available: true },
+          { id: 'almendra', name: 'Almendra', priceCents: 1200, available: false },
+          { id: 'avena', name: 'Avena', priceCents: 1200, available: true },
+        ],
+      },
+      {
+        id: 'jarabe',
+        name: 'Jarabe',
+        min: 0,
+        max: 2,
+        choices: [
+          { id: 'vainilla', name: 'Vainilla', priceCents: 1000, available: true },
+          { id: 'caramelo', name: 'Caramelo', priceCents: 1000, available: true },
+          { id: 'avellana', name: 'Avellana', priceCents: 1000, available: true },
+        ],
+      },
+    ],
+  };
+
+  it('empieza con la opción sin costo en lo obligatorio', () => {
+    const sel = defaultSelection(item);
+    expect(sel).toEqual({ leche: ['entera'], jarabe: [] });
+    expect(selectionTotal(item, sel)).toBe(6500);
+    expect(missingGroups(item, sel)).toEqual([]);
+  });
+
+  it('cambia la leche, no deja elegir lo agotado ni quitar lo obligatorio', () => {
+    let sel = defaultSelection(item);
+    sel = toggleChoice(item, sel, 'leche', 'almendra');
+    expect(sel.leche).toEqual(['entera']);
+    sel = toggleChoice(item, sel, 'leche', 'avena');
+    expect(sel.leche).toEqual(['avena']);
+    sel = toggleChoice(item, sel, 'leche', 'avena');
+    expect(sel.leche).toEqual(['avena']);
+    expect(selectionTotal(item, sel)).toBe(7700);
+  });
+
+  it('agrega jarabes hasta el máximo y los quita', () => {
+    let sel = defaultSelection(item);
+    for (const id of ['vainilla', 'caramelo', 'avellana']) sel = toggleChoice(item, sel, 'jarabe', id);
+    expect(sel.jarabe).toEqual(['vainilla', 'caramelo']);
+    expect(selectionTotal(item, sel)).toBe(8500);
+    sel = toggleChoice(item, sel, 'jarabe', 'vainilla');
+    expect(sel.jarabe).toEqual(['caramelo']);
+  });
+
+  it('avisa si un grupo obligatorio quedó sin opción', () => {
+    const [leche] = item.groups;
+    if (!leche) throw new Error('sin grupo');
+    const agotado = {
+      ...item,
+      groups: [{ ...leche, choices: leche.choices.map((c) => ({ ...c, available: false })) }],
+    };
+    expect(missingGroups(agotado, defaultSelection(agotado))).toEqual(['Leche']);
   });
 });
