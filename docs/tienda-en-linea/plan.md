@@ -32,8 +32,8 @@ manda correos de recibo y seguimiento, y crea el pedido en PoloTab). Se revisa o
 
 ## 4. Dominio (esto sí conviene pronto)
 
-- Comprar el dominio (p. ej. `cuadrochico.com` o `.mx`) cuesta poco al año y **conviene hacerlo antes de imprimir
-  QR**: el menú digital, las tarjetas de lealtad y los correos no deberían depender de la dirección de
+- **Hecho (dic. 2026):** `cuadrochicocafe.com`, con la app de pedidos en `pedidos.cuadrochicocafe.com`. Los QR
+  impresos deben usar esa dirección. Antes: el menú digital, las tarjetas de lealtad y los correos no deberían depender de la dirección de
   `workers.dev`. Si se imprimen QR con la dirección actual y luego se cambia, hay que reimprimir.
 - Con el dominio: `cuadrochico.com/menu`, `/lealtad`, `/mayoreo` y, después, `/tienda`. Correo con el dominio
   (`hola@…`) es opcional.

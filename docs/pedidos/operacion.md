@@ -3,9 +3,12 @@
 Qué hacer en el día a día y cómo activar lo que falta. Los comandos con `wrangler` se corren en PowerShell
 desde `apps/api` (`cd C:\...\Cuadrochico-Crew\apps\api`), con la sesión de Cloudflare ya iniciada.
 
-- Sitio de clientes: https://cuadrochico-pedidos.cuadrochico-api.workers.dev
-- Admin del equipo: https://cuadrochico-pedidos.cuadrochico-api.workers.dev/admin, o la tarjeta
-  "Pedidos de mayoreo" dentro de la app interna.
+- Sitio de clientes: https://pedidos.cuadrochicocafe.com (mayoreo) y https://pedidos.cuadrochicocafe.com/menu
+  (menú y pick-up).
+- Admin del equipo: https://pedidos.cuadrochicocafe.com/admin, o la tarjeta "Pedidos de mayoreo" dentro de la
+  app interna.
+- La dirección anterior, https://cuadrochico-pedidos.cuadrochico-api.workers.dev, sigue funcionando (ligas
+  viejas, app del equipo y webhooks que apuntan ahí). Lo nuevo se comparte con el dominio propio.
 
 ---
 
@@ -55,8 +58,7 @@ fallara, el cliente ve un enlace para pedir por chat.
 
 1. **Crear el widget:** en Cloudflare, _Turnstile → Add widget_.
    - Nombre: "Pedidos".
-   - Hostname: `cuadrochico-pedidos.cuadrochico-api.workers.dev`. Agrega también el dominio propio si un
-     día lo hay.
+   - Hostnames: `pedidos.cuadrochicocafe.com` y `cuadrochico-pedidos.cuadrochico-api.workers.dev`.
    - Modo: **Invisible**.
 2. **Publicar la clave de sitio** (_Site Key_). Es pública, así que se puede compartir sin problema.
    - Pégala en `apps/web/.env.production` como `VITE_TURNSTILE_SITE_KEY=...`.
