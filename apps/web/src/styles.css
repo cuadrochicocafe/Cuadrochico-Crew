@@ -2858,3 +2858,79 @@ html.staff .dialog .btn.primary {
 .sv-foot {
   margin-top: 1rem;
 }
+
+/* ---------- Página de enlaces (admin) */
+.lk-intro {
+  margin: 0.5rem 0 1rem;
+  color: var(--muted);
+}
+.lk-list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.lk-row {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.lk-row.is-hidden {
+  opacity: 0.6;
+}
+.lk-field {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.lk-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--blue);
+  font: inherit;
+  font-size: 1rem;
+}
+.lk-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lk-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.lk-checkbox {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+}
+.lk-first {
+  margin-left: auto;
+}
+.lk-clicks {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.lk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lk-saved {
+  color: var(--ok);
+}

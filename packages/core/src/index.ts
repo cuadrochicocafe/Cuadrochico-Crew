@@ -10,6 +10,7 @@ export * from './api';
 export * from './cancellation';
 export * from './holidays';
 export * from './inbox';
+export * from './linkPage';
 export * from './links';
 export * from './orderLimits';
 export * from './pickup';

@@ -1,6 +1,7 @@
 /** Cliente HTTP de la API. Solo usa los tipos del contrato en `@cuadrochico/core` (`api.ts`). */
 import type {
   AdminConfigResponse,
+  AdminLinksResponse,
   AdminOrder,
   AdminOrdersResponse,
   AdminPickupOrder,
@@ -16,6 +17,7 @@ import type {
   CreatePickupRequest,
   CreatePickupResponse,
   DeletePickupResponse,
+  LinkInput,
   OrderResponse,
   PickupOrderResponse,
   PickupSlotsResponse,
@@ -203,6 +205,14 @@ export const adminApi = {
     request<{ order: AdminPickupOrder }>(`/api/admin/pickup/${enc(code)}/pos`, {
       method: 'POST',
       headers: bearer(token),
+    }),
+  links: (token: string) => request<AdminLinksResponse>('/api/admin/links', { headers: bearer(token) }),
+  /** Guarda la lista completa de la página de enlaces (solo gerentes). */
+  saveLinks: (token: string, links: LinkInput[]) =>
+    request<AdminLinksResponse>('/api/admin/links', {
+      method: 'PUT',
+      headers: bearer(token),
+      body: JSON.stringify({ links }),
     }),
   /** Publica el borrador en el POS sin esperar al día en que se prepara (solo gerentes). */
   publishPos: (token: string, code: string) =>

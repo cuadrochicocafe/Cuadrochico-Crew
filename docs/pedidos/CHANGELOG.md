@@ -4,6 +4,14 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.16.0 · página de enlaces en cuadrochicocafe.com
+
+- **cuadrochicocafe.com** es nuestra página de enlaces (como Beacons): menú y pedidos para recoger, pedidos de
+  mayoreo, cómo llegar, Instagram y TikTok. `www.` manda ahí mismo.
+- Se arma en `/admin` → «Página de enlaces» (gerentes): agregar, quitar, ordenar, esconder; cada enlace con sus
+  clics de 7 días y totales.
+- La página se arma en el servidor, sin JavaScript: abre rápido en el navegador de Instagram.
+
 ## 1.15.1 · dominio propio: pedidos.cuadrochicocafe.com
 
 - La app (mayoreo, `/menu`, pick-up y admin) ya vive en **https://pedidos.cuadrochicocafe.com**. Los correos, la
