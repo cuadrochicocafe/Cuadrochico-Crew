@@ -126,7 +126,8 @@ pedido pasa a «pagado», le llega un correo con su liga y entra a PoloTab «par
 `PICK-UP WEB · pagado · PU-XXXX`, la hora y el pago como «otro» con el id de Mercado Pago. Si es lo antes posible
 se publica ya; si es para más tarde, 40 min antes (o su anticipación + 15 min, si es más; el cron corre cada
 15 min). Después el POS manda: «listo para
-recoger» y «entregado» se ven en la página del cliente (y «listo» le manda un correo). Telegram solo avisa
+recoger» (o la comanda terminada en el comandero) y «entregado» se ven en la página del cliente (y «listo» le
+manda un correo). Telegram solo avisa
 problemas: PoloTab falló, el total del POS no cuadra, pago tarde o anulado en el POS.
 
 **Cancelar:** solo un gerente, en `/admin` → «Pick-up en línea de hoy» → «Cancelar y devolver». Mercado Pago
