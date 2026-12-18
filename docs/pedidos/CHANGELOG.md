@@ -4,6 +4,13 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.14.2 · vista previa de la liga del menú
+
+- Al compartir la liga de `/menu` (WhatsApp, Instagram, Facebook) la vista previa dice «Menú · Cuadrochico» y
+  «Pide en línea, paga con Mercado Pago y recoge hoy en la barra», con el logo; ya no «Pedidos de mayoreo».
+  `/menu` sale de `apps/web/menu.html` (misma app que `index.html`, con su título y etiquetas de vista previa).
+- La liga de mayoreo también trae logo en su vista previa.
+
 ## 1.14.1 · tiempos del pick-up por sandwich y por tamaño
 
 **Para clientes**
