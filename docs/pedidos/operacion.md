@@ -243,6 +243,20 @@ ni se vuelven a capturar. Se marcan listo y entregado en el POS, como cualquier 
 
 ---
 
+### 9. Página de enlaces (cuadrochicocafe.com)
+
+La página de la bio de Instagram, en lugar de Beacons: **https://cuadrochicocafe.com** (también
+`www.cuadrochicocafe.com` y `/enlaces` en cualquier dirección de la app). Sale del mismo Worker.
+
+- Se edita en `/admin` → **«Página de enlaces»** (solo gerentes): texto, detalle, liga, «Se ve», ordenar con ↑ ↓,
+  quitar y **«Agregar enlace»**. Se guarda todo con «Guardar cambios» y se ve al recargar la página.
+- El ícono sale solo de la liga o del texto (Instagram, TikTok, WhatsApp, Maps, menú, mayoreo, tarjeta…).
+- Cada botón pasa por `/ir/ID`, que cuenta el clic y manda a la liga. El admin muestra clics de 7 días y totales.
+  Las vistas previas de Instagram y WhatsApp y los robots no cuentan.
+- `cuadrochicocafe.com/menu` también abre el menú, pero la liga que se comparte es
+  `pedidos.cuadrochicocafe.com/menu`.
+- Para cambiar Beacons por esta: en Instagram → Editar perfil → Enlaces, pon `cuadrochicocafe.com`.
+
 ## Día a día
 
 ### Días sin entregas

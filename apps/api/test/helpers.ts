@@ -528,6 +528,18 @@ export async function call(
   return res;
 }
 
+/** Como `call`, pero con la dirección completa (para probar otros dominios). */
+export async function callUrl(url: string, init: RequestInit = {}, e: Env = testEnv()): Promise<Response> {
+  const ctx = createExecutionContext();
+  const res = await worker.fetch(
+    new Request(url, { redirect: 'manual', ...init }) as Request<unknown, IncomingRequestCfProperties>,
+    e,
+    ctx,
+  );
+  await waitOnExecutionContext(ctx);
+  return res;
+}
+
 export const admin = (path: string, init: RequestInit & { json?: unknown } = {}, e?: Env) =>
   call(path, { ...init, headers: { authorization: `Bearer ${ADMIN_TOKEN}`, ...init.headers } }, e);
 

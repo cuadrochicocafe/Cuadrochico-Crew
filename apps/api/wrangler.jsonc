@@ -9,12 +9,19 @@
     "directory": "../web/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    // La raíz pasa por el Worker para servir la página de enlaces en cuadrochicocafe.com (en pedidos.… sigue siendo
+    // mayoreo); /enlaces y /ir/ID son de la página de enlaces.
+    "run_worker_first": ["/api/*", "/", "/enlaces", "/ir/*"]
   },
   // Dominio propio (la zona cuadrochicocafe.com está en la misma cuenta de Cloudflare: el DNS y el certificado
   // salen solos). La dirección de workers.dev sigue activa: ligas viejas, la app del equipo y los webhooks de
   // PoloTab y Mercado Pago que apuntan ahí siguen funcionando.
-  "routes": [{ "pattern": "pedidos.cuadrochicocafe.com", "custom_domain": true }],
+  // cuadrochicocafe.com (y www.) es la página de enlaces; /menu y lo demás también funcionan ahí.
+  "routes": [
+    { "pattern": "pedidos.cuadrochicocafe.com", "custom_domain": true },
+    { "pattern": "cuadrochicocafe.com", "custom_domain": true },
+    { "pattern": "www.cuadrochicocafe.com", "custom_domain": true }
+  ],
   "workers_dev": true,
   "d1_databases": [
     {
@@ -30,6 +37,7 @@
   // cada publicación borra las variables de texto que no estén en este archivo.
   "vars": {
     "PUBLIC_URL": "https://pedidos.cuadrochicocafe.com",
+    "LINKS_URL": "https://cuadrochicocafe.com",
     "MAIL_FROM": "Cuadrochico <cuadrochicocafe@gmail.com>",
     // "on" para que los pedidos pagados entren solos al POS de PoloTab (docs/pedidos/operacion.md, paso 7).
     "POLOTAB_ORDERS": "on",

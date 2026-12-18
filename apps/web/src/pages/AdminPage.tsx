@@ -21,6 +21,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { ApiRequestError, adminApi, apiErrorMessage, staffApi, toApiError } from '../api';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { formatInstant, formatLocalDate, plural } from '../lib';
+import { LinksPanel } from './LinksPanel';
 import { PickupPanel } from './PickupPanel';
 import { SalesPanel } from './SalesPanel';
 import {
@@ -149,6 +150,7 @@ export function AdminPage({ settings, highlight = null }: { settings: Settings; 
       />
       <PickupPanel token={session.token} manager={session.role === 'manager'} />
       {session.role === 'manager' && <SalesPanel token={session.token} />}
+      {session.role === 'manager' && <LinksPanel token={session.token} />}
       {session.role === 'manager' && <ConfigPanel token={session.token} />}
     </div>
   );

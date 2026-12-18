@@ -36,6 +36,8 @@ export interface Env {
   GOOGLE_SERVICE_ACCOUNT_JSON?: string;
   /** Dirección pública del sitio (wrangler.jsonc). Para las ligas y el logo de los correos que manda el cron. */
   PUBLIC_URL?: string;
+  /** Dirección pública de la página de enlaces (cuadrochicocafe.com). */
+  LINKS_URL?: string;
   GOOGLE_CALENDAR_ID?: string;
   /** Llave de API de PoloTab (de cuenta). Con ella, los precios de mayoreo se leen del POS. Ver src/polotab.ts. */
   POLOTAB_API_KEY?: string;

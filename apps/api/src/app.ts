@@ -57,6 +57,7 @@ import {
   onStatusChanged,
 } from './effects';
 import { type AppEnv, type Env, settingsFor } from './env';
+import { adminLinkRoutes, LINKS_HOSTS, linkRoutes, linksPage } from './linkPage';
 import { sendMail } from './mail';
 import { createPreference, feeCents, getPayment, toCents, verifySignature } from './mercadopago';
 import { orderAccessToken, orderUrl } from './orderLink';
@@ -623,6 +624,9 @@ app.use('/api/admin/*', async (c, next) => {
 // Pedidos pick-up del día (ver y, los gerentes, cancelar con devolución o mandar al POS).
 app.route('/api/admin/pickup', adminPickupRoutes);
 
+// Página de enlaces (todos la ven; solo los gerentes la cambian).
+app.route('/api/admin/links', adminLinkRoutes);
+
 /** Lo que un barista puede marcar; todo lo demás es de gerente. */
 const BARISTA_STATUSES: readonly OrderStatus[] = ['ready', 'completed'];
 
@@ -872,6 +876,30 @@ app.get('/api/admin/orders/:code/comprobante', async (c) => {
 });
 
 app.all('/api/*', (c) => fail(c, 404, { error: 'not_found' }));
+
+// Página de enlaces: cuadrochicocafe.com, /enlaces y /ir/ID (cuenta el clic). www. → sin www.
+app.route('/', linkRoutes);
+
+/** Encabezados de `_headers` para la raíz (cuando la sirve el Worker no siempre se aplican). */
+const ROOT_HEADERS: Record<string, string> = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'same-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), usb=(), payment=()',
+  'strict-transport-security': 'max-age=31536000',
+  'content-security-policy':
+    "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+  'x-frame-options': 'DENY',
+};
+
+// La raíz: en el dominio principal es la página de enlaces; en pedidos.… sigue siendo mayoreo.
+app.get('/', async (c) => {
+  if (LINKS_HOSTS.has(new URL(c.req.url).hostname)) return linksPage(c);
+  if (!c.env.ASSETS) return c.text('Not found', 404);
+  const res = await c.env.ASSETS.fetch(c.req.raw);
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(ROOT_HEADERS)) if (!out.headers.has(k)) out.headers.set(k, v);
+  return out;
+});
 
 // Todo lo demás es la app web (con fallback SPA). Sin ASSETS (pruebas, web sin compilar) responde 404.
 app.all('*', (c) => (c.env.ASSETS ? c.env.ASSETS.fetch(c.req.raw) : c.text('Not found', 404)));
