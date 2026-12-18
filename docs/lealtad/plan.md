@@ -117,5 +117,5 @@ Después (etapa 3), con las mismas piezas:
   dos tarjetas.
 - **Trampa** (escanear la misma compra varias veces): límite de 1 cada 4 h, registro de quién escanea y, después,
   amarrar a la venta del POS.
-- **Dominio:** las ligas de alta y las de la tarjeta no deben depender de `workers.dev`. Conviene comprar el
-  dominio **antes** de imprimir QR (ver `docs/tienda-en-linea/plan.md`).
+- **Dominio:** ya está `pedidos.cuadrochicocafe.com` (dic. 2026); las ligas de alta y las de la tarjeta deben usarlo,
+  no `workers.dev`, sobre todo en QR impresos.

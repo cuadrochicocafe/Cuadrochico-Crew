@@ -4,6 +4,15 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.15.1 · dominio propio: pedidos.cuadrochicocafe.com
+
+- La app (mayoreo, `/menu`, pick-up y admin) ya vive en **https://pedidos.cuadrochicocafe.com**. Los correos, la
+  vista previa al compartir y las ligas nuevas usan esa dirección.
+- La dirección de `workers.dev` sigue funcionando: ligas viejas, la app del equipo y los webhooks de PoloTab y
+  Mercado Pago no se rompen.
+- En Turnstile hay que agregar el hostname `pedidos.cuadrochicocafe.com` al widget «Pedidos» (si no, pedir falla
+  en el dominio nuevo).
+
 ## 1.15.0 · cambiar o borrar un pick-up sin pagar; menú al día
 
 **Para clientes**
