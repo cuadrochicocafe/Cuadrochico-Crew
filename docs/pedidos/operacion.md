@@ -226,6 +226,19 @@ entregas del POS y el saldo se cobre ligado al pedido.
 **Regla para la barra:** un pedido de mayoreo que ya entró solo **no se vuelve a capturar** en el POS (sería una
 venta doble). Para apagarlo, regresa `POLOTAB_ORDERS` a `"off"`.
 
+### 8. Pick-up en línea (menú digital: pedir y pagar para recoger hoy)
+
+Requiere Mercado Pago (secretos `MP_*`) y el paso 7. Reglas y detalle en `docs/menu-digital/plan.md` (sección 9).
+
+1. En `apps/api/wrangler.jsonc`, cambia `"PICKUP_ORDERS": "off"` a `"on"` y publica. En `/menu` aparece
+   «Agregar al pedido» y el pago con Mercado Pago.
+2. Revisa **Pick-up en línea (menú digital)** en _Estado de la configuración_.
+3. Haz un pedido de prueba, revisa en el POS que salga igual (bebidas, opciones y total) y cancélalo desde
+   `/admin` → **Pick-up en línea de hoy** → **Cancelar y devolver** (Mercado Pago regresa el dinero solo).
+
+**Regla para la barra:** los pedidos con la nota «PICK-UP WEB · pagado» ya están cobrados: no se cobran otra vez
+ni se vuelven a capturar. Se marcan listo y entregado en el POS, como cualquier otro.
+
 ---
 
 ## Día a día

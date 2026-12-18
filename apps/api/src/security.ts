@@ -37,12 +37,12 @@ export function safeEqual(a: string, b: string): boolean {
 /** Sin 0/O, 1/I/L para que se lea bien por teléfono. */
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
-/** Código corto y legible, p. ej. `CC-7K3Q`. */
-export function newOrderCode(length = 4): string {
+/** Código corto y legible, p. ej. `CC-7K3Q` (mayoreo) o `PU-7K3Q` (pick-up). */
+export function newOrderCode(length = 4, prefix = 'CC'): string {
   const bytes = crypto.getRandomValues(new Uint8Array(length));
   let s = '';
   for (const b of bytes) s += CODE_ALPHABET[b % CODE_ALPHABET.length];
-  return `CC-${s}`;
+  return `${prefix}-${s}`;
 }
 
 /** Token de acceso del cliente (se entrega una vez; en la base solo se guarda su hash). */

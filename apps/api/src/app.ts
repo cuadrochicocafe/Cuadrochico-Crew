@@ -69,6 +69,15 @@ import {
   toAdminOrder,
   toPublicOrder,
 } from './orders';
+import {
+  adminPickupRoutes,
+  afterPickupPaid,
+  applyPickupPayment,
+  isPickupCode,
+  onPickupPosEvent,
+  pickupEnabled,
+  pickupRoutes,
+} from './pickup';
 import { menuFor, syncPolotabPrices } from './polotab';
 import {
   onPolotabOrderEvent,
@@ -196,9 +205,15 @@ app.get('/api/menu', async (c) => {
   } catch (err) {
     console.error('menú en vivo', err);
   }
-  const body: PublicMenuResponse = { menu: await publicMenuNow(c.env.DB, now) };
+  const body: PublicMenuResponse = {
+    menu: await publicMenuNow(c.env.DB, now),
+    pickup: pickupEnabled(c.env),
+  };
   return c.json(body, 200, { 'cache-control': 'public, max-age=10' });
 });
+
+// Pick-up: pedir y pagar en línea para recoger hoy (src/pickup.ts).
+app.route('/api/pickup', pickupRoutes);
 
 const AvailabilityQuery = z.object({
   from: z
@@ -490,6 +505,7 @@ app.post('/api/webhooks/polotab', async (c) => {
   const id = body?.data?.id;
   if (type.startsWith('orders.') && typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id)) {
     background(c, onPolotabOrderEvent(c.env, id));
+    background(c, onPickupPosEvent(c.env, id));
     // Toda venta del POS se guarda para el tablero de números.
     background(c, savePosSale(c.env, id));
   }
@@ -517,6 +533,11 @@ app.post('/api/webhooks/mercadopago', async (c) => {
 
   const payment = await getPayment(env.MP_ACCESS_TOKEN, dataId);
   const code = payment.external_reference ?? '';
+  if (isPickupCode(code)) {
+    const done = await applyPickupPayment(env, payment);
+    if (done) background(c, afterPickupPaid(env, done.row, done.late));
+    return c.json({ ok: true });
+  }
   const row = await getOrder(env.DB, code);
   if (!row) {
     console.warn('webhook: pago sin pedido', dataId, code);
@@ -598,6 +619,9 @@ app.use('/api/admin/*', async (c, next) => {
   c.set('actor', actor);
   await next();
 });
+
+// Pedidos pick-up del día (ver y, los gerentes, cancelar con devolución o mandar al POS).
+app.route('/api/admin/pickup', adminPickupRoutes);
 
 /** Lo que un barista puede marcar; todo lo demás es de gerente. */
 const BARISTA_STATUSES: readonly OrderStatus[] = ['ready', 'completed'];

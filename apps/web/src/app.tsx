@@ -5,6 +5,7 @@ import { contactLink, endDot, toCoreSettings } from './lib';
 import { AdminPage } from './pages/AdminPage';
 import { MenuPage } from './pages/MenuPage';
 import { OrderPage } from './pages/OrderPage';
+import { PickupPage } from './pages/PickupPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { matchRoute, navigate, useLocation } from './router';
 import { ShopFlow } from './shop/ShopFlow';
@@ -18,7 +19,7 @@ export function App() {
   const loc = useLocation();
   const route = matchRoute(loc.path);
   // Páginas que no necesitan el catálogo de mayoreo para mostrarse.
-  const standalone = route.name === 'privacy' || route.name === 'menu';
+  const standalone = route.name === 'privacy' || route.name === 'menu' || route.name === 'pickup';
   const [catalog, setCatalog] = useState<Catalog>({ status: 'loading' });
 
   const load = () => {
@@ -46,7 +47,7 @@ export function App() {
         >
           <img src="/logo_cuadrochico.svg" alt="Cuadrochico" width={160} height={42} />
         </a>
-        {route.name === 'menu' ? (
+        {route.name === 'menu' || route.name === 'pickup' ? (
           <p class="tagline">
             Café de especialidad · <span class="hand">Monterrey</span>
           </p>
@@ -58,6 +59,13 @@ export function App() {
       </header>
       <main id="main">
         {route.name === 'menu' && <MenuPage />}
+        {route.name === 'pickup' && (
+          <PickupPage
+            code={route.code}
+            token={loc.query.get('t') ?? ''}
+            paymentId={loc.query.get('payment_id') ?? loc.query.get('collection_id') ?? ''}
+          />
+        )}
         {route.name === 'privacy' && (
           <PrivacyPage settings={catalog.status === 'ready' ? catalog.settings : undefined} />
         )}

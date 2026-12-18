@@ -4,13 +4,14 @@
  * pausas (que el webhook de pausas actualiza en segundos). Las reglas viven en core/publicMenu.ts.
  */
 import {
-  buildPublicMenu,
   describeMenuShape,
+  type OrderCatalog,
   type PauseSnapshot,
   type PublicMenu,
   pausedIds,
   polotabMap,
   posMenuNames,
+  readPosMenu,
   withAvailability,
 } from '@cuadrochico/core';
 import type { Env } from './env';
@@ -23,17 +24,30 @@ export async function savePublicMenu(
   channelId: string,
   now: Date,
 ): Promise<boolean> {
-  const menu = buildPublicMenu(raw, channelId, now);
-  if (!menu) return false;
+  const read = readPosMenu(raw, channelId, now);
+  if (!read) return false;
   await db
     .prepare(
-      `INSERT INTO pos_menu (id, menu_json, saved_at, names_json) VALUES (1, ?, ?, ?)
+      `INSERT INTO pos_menu (id, menu_json, saved_at, names_json, catalog_json) VALUES (1, ?, ?, ?, ?)
        ON CONFLICT (id) DO UPDATE SET menu_json = excluded.menu_json, saved_at = excluded.saved_at,
-         names_json = excluded.names_json`,
+         names_json = excluded.names_json, catalog_json = excluded.catalog_json`,
     )
-    .bind(JSON.stringify(menu), now.toISOString(), JSON.stringify(posMenuNames(raw).names))
+    .bind(
+      JSON.stringify(read.menu),
+      now.toISOString(),
+      JSON.stringify(posMenuNames(raw).names),
+      JSON.stringify(read.catalog),
+    )
     .run();
   return true;
+}
+
+/** Lo que pide el POS para cobrar cada producto (para los pedidos pick-up); null si aún no se guarda. */
+export async function orderCatalogNow(db: D1Database): Promise<OrderCatalog | null> {
+  const row = await db
+    .prepare('SELECT catalog_json FROM pos_menu WHERE id = 1')
+    .first<{ catalog_json: string | null }>();
+  return row?.catalog_json ? (JSON.parse(row.catalog_json) as OrderCatalog) : null;
 }
 
 /** El menú con lo pausado apagado, o null si todavía no se ha leído de PoloTab. */

@@ -4,6 +4,40 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.14.0 · pedir y pagar en línea para recoger hoy (menú digital, etapa 2, apagado)
+
+**Para clientes** (cuando se prenda `PICKUP_ORDERS`)
+
+- En `/menu`, cada producto se arma y se agrega al pedido («Agregar al pedido», con cantidad). Abajo sale
+  «Ver pedido» con las piezas y el total.
+- Al terminar: se revisa el pedido, se elige **«lo antes posible»** o una hora de hoy (bloques de 10 min), se
+  ponen nombre, teléfono y correo y se **paga completo con Mercado Pago** (mismo precio que en la barra, sin propina).
+- Página del pedido (`/pickup/CÓDIGO`) en vivo: Pagado → En preparación → ¡Listo! Correo al pagar (con la liga) y
+  cuando la barra lo marca listo en el POS.
+- Frío o caliente ya no sale marcado solo: el cliente lo elige. El grupo «F/C» se llama «Temperatura». En el
+  americano la leche sale «Sin leche» por omisión.
+
+**Para el equipo**
+
+- Los pedidos en línea entran solos al POS «para llevar» con la nota «PICK-UP WEB · pagado», ya cobrados:
+  lo antes posible, al momento; para más tarde, 40 minutos antes. «Listo» y «entregado» se marcan en el POS.
+- Máximo 3 pedidos en línea por bloque de 10 minutos; el último bloque es 30 minutos antes de cerrar.
+- En `/admin`, **Pick-up en línea de hoy**: los ven todos; un gerente puede **cancelar y devolver** (Mercado Pago
+  regresa el total y se anula en el POS) o mandarlo al POS si se atoró.
+- Telegram solo avisa problemas (PoloTab falló, el total no cuadra, pago tarde, anulado en el POS).
+- No cambia la app del equipo (la de los baristas): no hay que actualizar la guía en PDF.
+
+**Técnico**
+
+- Migración 0015: tabla `pickup_orders` (con los datos del POS de cada línea al pedir) y `pickup_events`;
+  `catalog_json` en `pos_menu` con los ids de precio, impuesto y menú del POS de cada producto (`readPosMenu`).
+- Reglas puras en `packages/core/src/pickup.ts` (horarios, cupo, carrito, pedido al POS) con pruebas; el cupo se
+  revisa en la misma consulta que guarda el pedido. Códigos `PU-XXXX`; el webhook de Mercado Pago los separa de
+  mayoreo.
+- `GET /api/pickup/horarios`, `POST /api/pickup`, `GET /api/pickup/:code`, `GET /api/admin/pickup`,
+  `POST /api/admin/pickup/:code/cancel` y `/pos`. Interruptor `PICKUP_ORDERS` en `wrangler.jsonc` (apagado).
+- Los límites de cada grupo de opciones se leen de `quantityConstraint` de PoloTab.
+
 ## 1.13.1 · ventas de prueba de hasta $10 y sin «N/A» en las leches
 
 **Para el equipo**

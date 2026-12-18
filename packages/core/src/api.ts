@@ -3,6 +3,7 @@
  * actualiza ambos lados en el mismo commit.
  */
 import type { CancelProblem } from './cancellation';
+import type { PickupDay, PickupInputRaw, PickupSlotProblem, PickupStatus } from './pickup';
 import type { Quote } from './pricing';
 import type { ProofProblem } from './proof';
 import type { PublicMenu } from './publicMenu';
@@ -65,7 +66,70 @@ export interface SalesDashboard {
 /** `GET /api/menu`: el menú digital para clientes; `menu` es null si todavía no se ha leído de PoloTab. */
 export interface PublicMenuResponse {
   menu: PublicMenu | null;
+  /** Se puede pedir en línea para recoger hoy (interruptor PICKUP_ORDERS, Mercado Pago y PoloTab listos). */
+  pickup?: boolean;
 }
+
+// ---------- Pick-up: pedir y pagar en línea para recoger hoy (menú digital, etapa 2)
+
+// GET /api/pickup/horarios?prep=N — los horarios de hoy para un carrito que tarda N minutos.
+export interface PickupSlotsResponse {
+  enabled: boolean;
+  day: PickupDay | null;
+  /** Si hoy ya no se puede pedir, por qué (en español). */
+  message: string | null;
+}
+
+// POST /api/pickup (cuerpo: PickupInputRaw). 201 con la liga de pago; el cliente va a Mercado Pago.
+export type CreatePickupRequest = PickupInputRaw;
+export interface CreatePickupResponse {
+  code: string;
+  /** Token secreto para ver el pedido: /pickup/:code?t=token */
+  accessToken: string;
+  checkoutUrl: string;
+}
+
+export interface PublicPickupOrder {
+  code: string;
+  status: PickupStatus;
+  statusTitle: string;
+  statusDetail: string;
+  createdAt: string;
+  /** Hora para recoger hoy (HH:MM) y fecha (YYYY-MM-DD). */
+  date: string;
+  time: string;
+  customerName: string;
+  lines: { name: string; qty: number; optionsLabel: string; lineCents: number }[];
+  totalCents: number;
+  /** Mientras falta el pago: la liga de Mercado Pago y hasta cuándo se aparta la hora. */
+  checkoutUrl: string | null;
+  expiresAt: string | null;
+  pickupAddress: string;
+}
+
+// GET /api/pickup/:code?t=token
+export interface PickupOrderResponse {
+  order: PublicPickupOrder;
+}
+
+export interface AdminPickupOrder extends PublicPickupOrder {
+  customerPhone: string;
+  customerEmail: string;
+  notes: string;
+  mpPaymentId: string | null;
+  /** Lo que pasó con el POS: vacío si va bien. */
+  posError: string;
+  /** En el POS: «waiting» (aún no), «published», «closed» (anulado). Null sin pagar. */
+  posStage: 'waiting' | 'published' | 'closed' | null;
+  events: { at: string; type: string; detail: string }[];
+}
+
+// GET /api/admin/pickup?date=YYYY-MM-DD (hoy si falta)
+export interface AdminPickupOrdersResponse {
+  orders: AdminPickupOrder[];
+}
+// POST /api/admin/pickup/:code/cancel — solo gerentes: cancela, devuelve el pago en Mercado Pago y lo anula
+// en el POS. Responde { order: AdminPickupOrder }.
 
 export interface CatalogResponse {
   menu: Menu;
@@ -149,6 +213,7 @@ export type ApiError =
   | { error: 'validation'; issues: { path: string; message: string }[] }
   | { error: 'quote'; messages: string[] }
   | { error: 'slot'; problem: SlotProblem; message: string }
+  | { error: 'pickup_slot'; problem: PickupSlotProblem; message: string }
   | { error: 'captcha'; message: string }
   | { error: 'too_many_pending'; message: string }
   | { error: 'not_cancellable'; problem: CancelProblem; message: string }

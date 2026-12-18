@@ -4,6 +4,7 @@ import { syncCatalog } from './catalog';
 import type { Env } from './env';
 import { syncExcelPrices } from './excel';
 import { importFormEntries } from './inbox';
+import { syncPickupOrders } from './pickup';
 import { syncPolotabPrices } from './polotab';
 import { syncPolotabOrders } from './polotabOrders';
 import { syncPolotabPauses } from './polotabPauses';
@@ -87,6 +88,14 @@ export default {
           async (err) => {
             console.error('polotab pedidos', err);
             await alertError(env, 'pedidos al POS de PoloTab', err);
+          },
+        )
+        .then(() => syncPickupOrders(env))
+        .then(
+          () => undefined,
+          async (err) => {
+            console.error('pick-up', err);
+            await alertError(env, 'pedidos pick-up', err);
           },
         ),
     );

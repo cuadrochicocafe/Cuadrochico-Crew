@@ -32,6 +32,8 @@ export interface PublicItem {
   fromPrice: boolean;
   available: boolean;
   groups: PublicGroup[];
+  /** Minutos de preparación (para los horarios de recoger). Menús guardados antes de la etapa 2 no lo traen. */
+  prepMinutes?: number;
 }
 
 export interface PublicSection {
@@ -45,6 +47,38 @@ export interface PublicMenu {
   /** Cuándo se leyó el menú de PoloTab (ISO UTC). */
   menuAt: string;
 }
+
+/** Lo que pide el POS para cobrar un producto u opción: id del precio, impuesto y lo que cuesta. */
+export interface PosRef {
+  priceId: string;
+  taxId: string;
+  cents: number;
+}
+
+/** Una opción ya lista para el pedido del POS. */
+export interface PosModifierRef extends PosRef {
+  modifierGroupId: string;
+  itemId: string;
+}
+
+/** Datos del POS de un producto para pedirlo en línea (no se mandan al cliente). */
+export interface OrderCatalogItem extends PosRef {
+  menuId: string;
+  /** Minutos que tarda en prepararse (del POS; si no lo trae, 5 las bebidas y 15 los alimentos). */
+  prepMinutes: number;
+  /** Por grupo y por opción. Las opciones sin precio en el POS no están: no se pueden pedir en línea. */
+  choices: Record<string, Record<string, PosRef>>;
+  /** Grupos de una sola opción que el cliente no ve (Tolva, Frío) pero el POS pide: van siempre. */
+  fixed: PosModifierRef[];
+}
+
+/** Por id de producto. Se guarda junto con el menú digital. */
+export interface OrderCatalog {
+  items: Record<string, OrderCatalogItem>;
+}
+
+/** Minutos de preparación cuando el POS no los trae. */
+export const DEFAULT_PREP_MINUTES = { drink: 5, food: 15 };
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const str = (x: unknown) => (typeof x === 'string' ? x.trim() : '');
@@ -97,6 +131,19 @@ export function customerChoices(
   return choices.filter((c) => !isNoMilk(c.name));
 }
 
+/** El grupo Frío/Caliente del POS (se llama «F/C»). */
+export const isTemperatureGroup = (g: Pick<PublicGroup, 'choices'>) => {
+  const names = g.choices.map((c) => plain(c.name));
+  return names.some((n) => n.startsWith('frio')) && names.some((n) => n.startsWith('caliente'));
+};
+
+/** Nombre del grupo para el cliente: «F/C» se lee «Temperatura». */
+export function customerGroupName(group: Pick<PublicGroup, 'name' | 'choices'>): string {
+  return isTemperatureGroup(group) && plain(group.name).replace(/[^a-z]/g, '').length <= 2
+    ? 'Temperatura'
+    : group.name;
+}
+
 const num = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) && x >= 0 ? Math.floor(x) : null);
 const firstNum = (x: Record<string, unknown>, keys: string[]) => {
   for (const k of keys) {
@@ -113,8 +160,14 @@ const firstNum = (x: Record<string, unknown>, keys: string[]) => {
  */
 function groupLimits(raw: Record<string, unknown>, choices: PublicChoice[]): { min: number; max: number } {
   const required = raw.required === true || raw.isRequired === true ? 1 : null;
-  const min = firstNum(raw, ['min', 'minimum', 'minSelections', 'minQuantity', 'minChoices']) ?? required;
-  const max = firstNum(raw, ['max', 'maximum', 'maxSelections', 'maxQuantity', 'maxChoices']);
+  // PoloTab los manda en `quantityConstraint` ({ min, max }; max null = sin tope, aquí una sola).
+  const qc = isObj(raw.quantityConstraint) ? raw.quantityConstraint : {};
+  const min =
+    firstNum(qc, ['min']) ??
+    firstNum(raw, ['min', 'minimum', 'minSelections', 'minQuantity', 'minChoices']) ??
+    required;
+  const max =
+    firstNum(qc, ['max']) ?? firstNum(raw, ['max', 'maximum', 'maxSelections', 'maxQuantity', 'maxChoices']);
   const cap = max && max > 0 ? Math.min(max, choices.length) : 1;
   const lo = min ?? (choices.some((c) => c.priceCents === 0) ? 1 : 0);
   return { min: Math.min(lo, cap), max: cap };
@@ -162,29 +215,49 @@ function itemPrice(raw: unknown, channelId: string): { cents: number; from: bool
   return { cents: cents(Math.min(...amounts)), from: amounts.length > 1 };
 }
 
-function group(raw: unknown, channelId: string, names: Map<string, string>): PublicGroup | null {
+interface ReadGroup {
+  group: PublicGroup;
+  /** Por opción; sin las que no traen precio en el POS. */
+  refs: Record<string, PosRef>;
+  /** Grupo interno del POS (una sola opción gratis): no se muestra, pero va en el pedido si es obligatorio. */
+  hidden: boolean;
+}
+
+function group(
+  raw: unknown,
+  channelId: string,
+  names: Map<string, string>,
+  itemTaxId: string,
+): ReadGroup | null {
   if (!isObj(raw)) return null;
   const id = str(raw.id);
   const name = labelOf(raw) || names.get(id) || '';
   if (!id || !name) return null;
   const choices: PublicChoice[] = [];
+  const refs: Record<string, PosRef> = {};
   for (const mi of arr(raw.modifierItems)) {
     if (!isObj(mi)) continue;
     const cid = str(mi.id);
     const cname = labelOf(mi) || names.get(cid) || '';
     if (!cid || !cname || choices.some((c) => c.id === cid)) continue;
     const p = pickPolotabPrice(prices(mi.prices), channelId, id);
-    choices.push({
-      id: cid,
-      name: cname,
-      priceCents: p && p.amount > 0 ? cents(p.amount) : 0,
-      available: true,
-    });
+    const priceCents = p && p.amount > 0 ? cents(p.amount) : 0;
+    choices.push({ id: cid, name: cname, priceCents, available: true });
+    const taxId = str(mi.taxId) || itemTaxId;
+    if (p && taxId) refs[cid] = { priceId: p.id, taxId, cents: priceCents };
   }
-  // Un grupo de una sola opción gratis es un ajuste interno del POS (Tolva, Frío): no le dice nada al cliente.
-  if (!choices.length || (choices.length === 1 && choices[0]?.priceCents === 0)) return null;
+  if (!choices.length) return null;
   const { min, max } = groupLimits(raw, choices);
-  return { id, name, min, max, choices };
+  // Un grupo de una sola opción gratis es un ajuste interno del POS (Tolva, Frío): no le dice nada al cliente.
+  const hidden = choices.length === 1 && choices[0]?.priceCents === 0;
+  return { group: { id, name, min, max, choices }, refs, hidden };
+}
+
+/** Minutos de preparación: `preparationTime` del POS (segundos) o el de siempre según la sección. */
+function prepMinutesOf(it: Record<string, unknown>, sectionName: string): number {
+  const secs = num(it.preparationTime);
+  if (secs) return Math.max(1, Math.ceil(secs / 60));
+  return plain(sectionName).includes('aliment') ? DEFAULT_PREP_MINUTES.food : DEFAULT_PREP_MINUTES.drink;
 }
 
 /**
@@ -193,9 +266,22 @@ function group(raw: unknown, channelId: string, names: Map<string, string>): Pub
  * `null` si no parece un menú o no trae ningún producto con precio.
  */
 export function buildPublicMenu(raw: unknown, channelId: string, now: Date): PublicMenu | null {
+  return readPosMenu(raw, channelId, now)?.menu ?? null;
+}
+
+/**
+ * El menú para clientes y, aparte, lo que pide el POS para cobrar cada producto (ids de precio, impuestos, grupos
+ * internos). Un producto sin impuesto o sin id de precio sale en el menú pero no en el catálogo para pedir.
+ */
+export function readPosMenu(
+  raw: unknown,
+  channelId: string,
+  now: Date,
+): { menu: PublicMenu; catalog: OrderCatalog } | null {
   if (!Array.isArray(raw)) return null;
   const names = namesById(raw);
   const sections: PublicSection[] = [];
+  const catalog: OrderCatalog = { items: {} };
   const seen = new Set<string>();
   for (const m of raw) {
     if (!isObj(m)) continue;
@@ -212,14 +298,42 @@ export function buildPublicMenu(raw: unknown, channelId: string, now: Date): Pub
       const price = itemPrice(it.prices, channelId);
       if (!price) continue;
       seen.add(id);
+      const taxId = str(it.taxId);
       const groups: PublicGroup[] = [];
+      const choiceRefs: Record<string, Record<string, PosRef>> = {};
+      const fixed: PosModifierRef[] = [];
       for (const g of arr(it.modifierGroups)) {
         // A veces el producto solo trae el id del grupo y el detalle viene en el menú.
         const full = isObj(g) && !Array.isArray(g.modifierItems) ? (menuGroups.get(str(g.id)) ?? g) : g;
-        const pg = group(full, channelId, names);
-        if (pg && !groups.some((x) => x.id === pg.id))
-          groups.push({ ...pg, choices: customerChoices(itemName, pg.name, pg.choices) });
+        const read = group(full, channelId, names, taxId);
+        if (!read || groups.some((x) => x.id === read.group.id) || choiceRefs[read.group.id]) continue;
+        const pg = read.group;
+        if (read.hidden) {
+          const only = pg.choices[0];
+          const ref = only && read.refs[only.id];
+          if (pg.min > 0 && only && ref) fixed.push({ ...ref, modifierGroupId: pg.id, itemId: only.id });
+          choiceRefs[pg.id] = {};
+          continue;
+        }
+        choiceRefs[pg.id] = read.refs;
+        groups.push({
+          ...pg,
+          name: customerGroupName(pg),
+          choices: customerChoices(itemName, pg.name, pg.choices),
+        });
       }
+      const best = pickPolotabPrice(prices(it.prices), channelId);
+      const menuId = (isObj(it.menuItem) && str(it.menuItem.menuId)) || str(m.id);
+      if (best && best.amount > 0 && taxId && menuId)
+        catalog.items[id] = {
+          priceId: best.id,
+          taxId,
+          cents: cents(best.amount),
+          menuId,
+          prepMinutes: prepMinutesOf(it, name),
+          choices: choiceRefs,
+          fixed,
+        };
       items.push({
         id,
         name: itemName,
@@ -227,6 +341,7 @@ export function buildPublicMenu(raw: unknown, channelId: string, now: Date): Pub
         fromPrice: price.from,
         available: true,
         groups,
+        prepMinutes: prepMinutesOf(it, name),
       });
     }
     if (!items.length) continue;
@@ -234,7 +349,7 @@ export function buildPublicMenu(raw: unknown, channelId: string, now: Date): Pub
     if (same) same.items.push(...items);
     else sections.push({ id: str(m.id) || name, name, items });
   }
-  return sections.length ? { sections, menuAt: now.toISOString() } : null;
+  return sections.length ? { menu: { sections, menuAt: now.toISOString() }, catalog } : null;
 }
 
 /** Ids pausados ahora mismo según la última revisión de pausas (las ya vencidas no cuentan). */
@@ -258,6 +373,7 @@ export function withAvailability(menu: PublicMenu, paused: ReadonlySet<string>):
         items: s.items.map((it) => {
           const groups = it.groups.map((g) => ({
             ...g,
+            name: customerGroupName(g),
             // Menús guardados antes de la 1.12 no traen límites: una sola, opcional.
             min: g.min ?? 0,
             max: g.max ?? 1,
@@ -319,11 +435,19 @@ export function describeMenuShape(raw: unknown, channelId: string): string {
 /** Lo elegido en cada grupo: id del grupo → ids de opciones. */
 export type MenuSelection = Record<string, string[]>;
 
-/** Lo que sale elegido al abrir la ficha: en los grupos obligatorios, la primera opción disponible sin costo. */
+/**
+ * Lo que sale elegido al abrir la ficha: en los grupos obligatorios, la primera opción disponible sin costo (en
+ * el americano, «Sin leche»). Frío o caliente no se adivina: el cliente lo elige.
+ */
 export function defaultSelection(item: PublicItem): MenuSelection {
   const sel: MenuSelection = {};
   for (const g of item.groups) {
-    const free = g.choices.find((c) => c.available && c.priceCents === 0);
+    if (isTemperatureGroup(g)) {
+      sel[g.id] = [];
+      continue;
+    }
+    const black = g.choices.find((c) => c.available && c.name === 'Sin leche');
+    const free = black ?? g.choices.find((c) => c.available && c.priceCents === 0);
     const first = free ?? g.choices.find((c) => c.available);
     sel[g.id] = g.min > 0 && first ? [first.id] : [];
   }
