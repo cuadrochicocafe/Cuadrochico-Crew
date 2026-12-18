@@ -349,6 +349,21 @@ export interface CartLine {
   choices: MenuSelection;
 }
 
+/**
+ * De vuelta al carrito (el cliente cambia un pedido sin pagar): las opciones salen de los modificadores guardados,
+ * solo de los grupos que el producto le muestra al cliente (los internos del POS, como Tolva, no).
+ */
+export function pickupCartFromLines(lines: readonly PickupLine[], menu: PublicMenu | null): CartLine[] {
+  return lines.map((l) => {
+    const groups = new Set((menu ? findItem(menu, l.itemId)?.groups : undefined)?.map((g) => g.id) ?? []);
+    const choices: MenuSelection = {};
+    for (const m of l.pos.modifiers)
+      if (groups.has(m.modifierGroupId))
+        choices[m.modifierGroupId] = [...(choices[m.modifierGroupId] ?? []), m.itemId];
+    return { itemId: l.itemId, qty: l.qty, choices };
+  });
+}
+
 // ---------- Al POS
 
 export interface PickupPosInput {

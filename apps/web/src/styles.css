@@ -2694,6 +2694,24 @@ html.staff .dialog .btn.primary {
   margin-bottom: 1rem;
   text-decoration: none;
 }
+.pk-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin: -0.25rem 0 1rem;
+}
+.pk-action {
+  flex: 1;
+  min-height: 44px;
+  border: 1.5px solid var(--blue);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--blue);
+  font: inherit;
+  font-weight: 600;
+}
+.pk-action:disabled {
+  opacity: 0.55;
+}
 
 /* ---------- Tablero de ventas (admin) */
 .sv-periods {

@@ -19,6 +19,7 @@ import {
   addDays,
   buildPickupPosOrder,
   type CreatePickupResponse,
+  type DeletePickupResponse,
   formatMXN,
   localDate,
   PICKUP_ACTIVE,
@@ -30,6 +31,7 @@ import {
   type PickupSlotsResponse,
   type PickupStatus,
   type PublicPickupOrder,
+  pickupCartFromLines,
   pickupDay,
   pickupLeadMinutes,
   pickupLineText,
@@ -51,7 +53,7 @@ import { sendMail } from './mail';
 import { createPreference, feeCents, getPayment, type Payment, refundPayment, toCents } from './mercadopago';
 import { orderAccessToken } from './orderLink';
 import { PolotabError, polotabEnabled, polotabRequest } from './polotab';
-import { orderCatalogNow, publicMenuNow } from './publicMenu';
+import { orderCatalogNow, publicMenuNow, refreshLiveMenu } from './publicMenu';
 import { newOrderCode, safeEqual, sha256Hex } from './security';
 import { notifyTeam } from './telegram';
 import { verifyTurnstile } from './turnstile';
@@ -175,7 +177,13 @@ const shownStatus = (r: PickupRow, now: Date): PickupStatus =>
 
 export function toPublicPickup(r: PickupRow, settings: Settings, now = new Date()): PublicPickupOrder {
   const status = shownStatus(r, now);
-  const text = pickupStatusText(status, r.pickup_time);
+  const text =
+    status === 'cancelled' && !r.mp_payment_id
+      ? {
+          title: 'Pedido borrado',
+          detail: 'Se borró antes de pagarlo: no se te cobró nada y se liberó la hora.',
+        }
+      : pickupStatusText(status, r.pickup_time);
   return {
     code: r.code,
     status,
@@ -293,6 +301,8 @@ export async function applyPickupPayment(
     return null;
   }
   if (r.mp_payment_id === String(payment.id)) return null; // reintento ya procesado
+  if (r.status === 'cancelled' && !r.mp_payment_id && !r.refunded_at)
+    return await refundDeleted(env, r, payment, detail, now);
   if (paid < r.total_cents || (r.status !== 'pending_payment' && r.status !== 'expired')) {
     const why = paid < r.total_cents ? `se esperaban ${r.total_cents}` : `estado ${r.status}`;
     await logPickup(env.DB, r.code, 'payment_unexpected', `${detail}; ${why}`);
@@ -317,6 +327,29 @@ export async function applyPickupPayment(
     now,
   );
   return row ? { row, late: shownStatus(r, now) === 'expired' } : null;
+}
+
+/**
+ * Pagó un pedido que ya había borrado (la liga de Mercado Pago seguía abierta en otra pestaña): se le devuelve
+ * solo y se avisa al equipo. El pedido sigue cancelado.
+ */
+async function refundDeleted(env: Env, r: PickupRow, payment: Payment, detail: string, now: Date) {
+  try {
+    await refundPayment(env.MP_ACCESS_TOKEN ?? '', String(payment.id), `refund-${r.code}-${payment.id}`);
+    await updatePickup(env.DB, r.code, { refunded_at: now.toISOString(), updated_at: now.toISOString() });
+    await logPickup(env.DB, r.code, 'refund', `${detail}; pagó un pedido borrado, se devolvió solo`);
+    await notifyTeam(
+      env,
+      `↩️ Pagaron el pick-up ${summary(r)} después de borrarlo. Ya se devolvió el pago en Mercado Pago; no hay que prepararlo.`,
+    );
+  } catch (err) {
+    await logPickup(env.DB, r.code, 'payment_unexpected', `${detail}; pedido borrado; devolución falló`);
+    await notifyTeam(
+      env,
+      `⚠️ Pagaron el pick-up ${summary(r)} después de borrarlo y no se pudo devolver solo (${errText(err)}). Devuélvelo en Mercado Pago.`,
+    );
+  }
+  return null;
 }
 
 /** Después de pagar: correo con la liga, al POS (si ya toca) y aviso si pagó después de vencer el apartado. */
@@ -613,6 +646,8 @@ pickupRoutes.post('/', async (c) => {
     });
 
   // El precio lo pone el servidor, con el menú de ahora (lo agotado incluido) y los datos del POS.
+  // Lo que se agotó o desactivó hace un momento en el POS ya no se cobra.
+  await refreshLiveMenu(env, now, (p) => background(c, p)).catch((err) => console.error('menú en vivo', err));
   const [menu, catalog] = await Promise.all([publicMenuNow(env.DB, now), orderCatalogNow(env.DB)]);
   if (!menu || !catalog) return fail(c, 503, { error: 'locked', message: OFF_MESSAGE });
   const cart = pricePickupCart(input.lines, menu, catalog);
@@ -739,6 +774,42 @@ pickupRoutes.get('/:code', async (c) => {
     }
   }
   const body: PickupOrderResponse = { order: toPublicPickup(r, settingsFor(env)) };
+  return c.json(body);
+});
+
+/**
+ * El cliente borra un pedido que no ha pagado (o lo borra para cambiarlo: regresa lo que tenía para el carrito).
+ * Libera su hora. Uno pagado no se borra aquí: eso es cancelar y devolver, y solo lo hace un gerente.
+ */
+pickupRoutes.post('/:code/borrar', async (c) => {
+  const env = c.env;
+  const code = c.req.param('code').toUpperCase();
+  const token = c.req.query('t') ?? '';
+  const r = token && isPickupCode(code) ? await getPickup(env.DB, code) : null;
+  if (!r || !safeEqual(await sha256Hex(token), r.token_hash)) return fail(c, 404, { error: 'not_found' });
+  const now = new Date();
+  const row =
+    r.status === 'cancelled' && !r.mp_payment_id
+      ? r // ya estaba borrado (doble clic): igual regresa el carrito
+      : await transitionPickup(
+          env.DB,
+          code,
+          ['pending_payment', 'expired'],
+          { status: 'cancelled', expires_at: null },
+          `${r.status} → cancelled (lo borró el cliente sin pagar)`,
+          now,
+        );
+  if (!row)
+    return fail(c, 409, {
+      error: 'locked',
+      message:
+        'Este pedido ya está pagado: no se puede borrar aquí. Si necesitas cambiarlo, avísanos en la barra.',
+    });
+  const settings = settingsFor(env);
+  const body: DeletePickupResponse = {
+    order: toPublicPickup(row, settings, now),
+    cart: pickupCartFromLines(linesOf(row), await publicMenuNow(env.DB, now)),
+  };
   return c.json(body);
 });
 

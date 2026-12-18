@@ -3,7 +3,7 @@
  * actualiza ambos lados en el mismo commit.
  */
 import type { CancelProblem } from './cancellation';
-import type { PickupDay, PickupInputRaw, PickupSlotProblem, PickupStatus } from './pickup';
+import type { CartLine, PickupDay, PickupInputRaw, PickupSlotProblem, PickupStatus } from './pickup';
 import type { Quote } from './pricing';
 import type { ProofProblem } from './proof';
 import type { PublicMenu } from './publicMenu';
@@ -110,6 +110,13 @@ export interface PublicPickupOrder {
 // GET /api/pickup/:code?t=token
 export interface PickupOrderResponse {
   order: PublicPickupOrder;
+}
+
+// POST /api/pickup/:code/borrar?t=token — el cliente borra (o va a cambiar) un pedido sin pagar.
+export interface DeletePickupResponse {
+  order: PublicPickupOrder;
+  /** Lo que tenía, para volverlo a poner en el carrito. */
+  cart: CartLine[];
 }
 
 export interface AdminPickupOrder extends PublicPickupOrder {

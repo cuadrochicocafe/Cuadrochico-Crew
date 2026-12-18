@@ -130,6 +130,10 @@ recoger» (o la comanda terminada en el comandero) y «entregado» se ven en la 
 manda un correo). Telegram solo avisa
 problemas: PoloTab falló, el total del POS no cuadra, pago tarde o anulado en el POS.
 
+**Cambiar o borrar sin pagar:** el cliente, en la página de su pedido: «Cambiar pedido» lo borra y regresa todo al
+carrito; «Borrar pedido» solo lo borra. Los dos liberan la hora. Si después paga la liga vieja de Mercado Pago, se
+le devuelve solo. Si no hace nada, el apartado vence a los 15 minutos.
+
 **Cancelar:** solo un gerente, en `/admin` → «Pick-up en línea de hoy» → «Cancelar y devolver». Mercado Pago
 devuelve el total y el pedido se anula en el POS. Si Mercado Pago no devuelve, no se cancela.
 

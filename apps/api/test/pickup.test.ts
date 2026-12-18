@@ -5,6 +5,7 @@ import {
   type ApiError,
   type CreatePickupRequest,
   type CreatePickupResponse,
+  type DeletePickupResponse,
   type PickupOrderResponse,
   type PickupSlotsResponse,
   type PublicMenuResponse,
@@ -360,6 +361,77 @@ describe('pago y POS', () => {
     out.polotab.orderStatus = 200;
     await runCron(on());
     expect((await row(created.code))?.status).toBe('preparing');
+  });
+});
+
+describe('el cliente cambia o borra un pedido sin pagar', () => {
+  const borrar = (code: string, token: string) =>
+    call(`/api/pickup/${code}/borrar?t=${token}`, { method: 'POST' }, on());
+
+  it('borra, libera la hora y regresa lo que tenía (sin los grupos internos del POS)', async () => {
+    for (const n of [1, 2, 3])
+      await create(
+        input({
+          time: '10:30',
+          customer: { name: `Cliente ${n}`, phone: `811234560${n}`, email: `c${n}@x.mx` },
+        }),
+      );
+    const full = await call('/api/pickup', { method: 'POST', json: input({ time: '10:30' }) }, on());
+    expect(full.status).toBe(409);
+    const first = (await env.DB.prepare(
+      "SELECT code FROM pickup_orders WHERE customer_email = 'c1@x.mx'",
+    ).first<{ code: string }>()) as { code: string };
+    // Sin el token correcto no se puede.
+    expect((await borrar(first.code, 'otro')).status).toBe(404);
+    const again = await create(input({ lines: [latte(), { itemId: SAND, qty: 2, choices: {} }] }));
+    const res = await borrar(again.code, again.accessToken);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as DeletePickupResponse;
+    expect(body.order).toMatchObject({ status: 'cancelled', statusTitle: 'Pedido borrado' });
+    expect(body.cart).toEqual([
+      {
+        itemId: LATTE,
+        qty: 1,
+        choices: { [G.leche]: [C.avena], [G.fc]: [C.caliente], [G.jarabe]: [C.vainilla] },
+      },
+      { itemId: SAND, qty: 2, choices: {} },
+    ]);
+    // Doble clic: igual responde.
+    expect((await borrar(again.code, again.accessToken)).status).toBe(200);
+    expect(out.polotab.orders.size).toBe(0);
+  });
+
+  it('uno pagado no se borra', async () => {
+    const created = await create();
+    await pay(created.code, 70);
+    const res = await borrar(created.code, created.accessToken);
+    expect(res.status).toBe(409);
+    expect((await row(created.code))?.status).not.toBe('cancelled');
+  });
+
+  it('si paga uno ya borrado (otra pestaña), se le devuelve solo', async () => {
+    const created = await create();
+    await borrar(created.code, created.accessToken);
+    const id = await pay(created.code, 70);
+    expect(out.refunds).toEqual([{ paymentId: String(id), idempotencyKey: `refund-${created.code}-${id}` }]);
+    expect((await row(created.code))?.status).toBe('cancelled');
+    expect(out.polotab.orders.size).toBe(0);
+    expect(out.telegram.at(-1)).toContain('Ya se devolvió');
+  });
+});
+
+describe('agotado en el POS', () => {
+  it('lo que se pausó hace un momento ya no se cobra', async () => {
+    await call('/api/menu', {}, on());
+    out.polotab.pauses = [
+      { entityId: C.avena, entityType: 'item', unavailableUntil: '2026-12-22T06:00:00Z' },
+    ];
+    vi.setSystemTime(new Date(MONDAY_10.getTime() + 61_000));
+    const res = await call('/api/pickup', { method: 'POST', json: input() }, on());
+    expect(res.status).toBe(422);
+    expect(((await res.json()) as { messages: string[] }).messages).toEqual([
+      '«Avena» (de Latte) se acabó por hoy.',
+    ]);
   });
 });
 
