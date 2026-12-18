@@ -11,6 +11,7 @@ import {
   pickupStatusFromPos,
   pricePickupCart,
   readPosMenu,
+  readPosOrder,
   resolvePickupTime,
   withAvailability,
 } from '../src';
@@ -379,5 +380,23 @@ describe('al POS', () => {
     expect(pickupStatusFromPos({ status: 'completed', closed: true }, 'ready')).toBe('completed');
     expect(pickupStatusFromPos({ status: 'in_progress', closed: false }, 'ready')).toBeNull();
     expect(pickupStatusFromPos({ status: 'completed', closed: true }, 'cancelled')).toBeNull();
+  });
+
+  it('la comanda terminada en el comandero (todos los productos) cuenta como lista', () => {
+    const pos = (items: { status: string; completedAt?: string }[]) =>
+      readPosOrder({ id: 'o', status: 'in_progress', orderItems: items });
+    const done = pos([
+      { status: 'completed' },
+      { status: 'canceled' },
+      { status: 'kitchen', completedAt: 'x' },
+    ]);
+    expect(done?.itemsDone).toBe(true);
+    expect(pickupStatusFromPos(done ?? { status: '', closed: false }, 'preparing')).toBe('ready');
+    expect(pickupStatusFromPos(done ?? { status: '', closed: false }, 'paid')).toBe('ready');
+    const half = pos([{ status: 'completed' }, { status: 'kitchen' }]);
+    expect(half?.itemsDone).toBe(false);
+    expect(pickupStatusFromPos(half ?? { status: '', closed: false }, 'preparing')).toBeNull();
+    expect(pos([])?.itemsDone).toBe(false);
+    expect(pos([{ status: 'canceled' }])?.itemsDone).toBe(false);
   });
 });

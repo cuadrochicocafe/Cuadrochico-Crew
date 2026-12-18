@@ -598,7 +598,13 @@ const PosOrderSchema = z.object({
   finishedAt: z.string().nullish(),
   pickedUpAt: z.string().nullish(),
   payments: z.array(z.object({ status: z.string().nullish(), totalAmount: z.number().nullish() })).nullish(),
+  orderItems: z
+    .array(z.object({ status: z.string().nullish(), completedAt: z.string().nullish() }))
+    .nullish(),
 });
+
+/** Productos cancelados o devueltos: no cuentan para saber si la comanda ya salió. */
+const GONE_ITEM = new Set(['canceled', 'returned']);
 
 /** Lo que nos importa de un pedido de PoloTab. */
 export interface PosOrder {
@@ -609,6 +615,11 @@ export interface PosOrder {
   paidCents: number;
   /** Cerrado en el POS: completado con hora de cierre o de entrega. */
   closed: boolean;
+  /**
+   * La comanda ya salió: todos sus productos (sin contar cancelados) están terminados en el comandero. El comandero
+   * termina los productos, no el pedido: el pedido sigue «en preparación» hasta que alguien lo marca listo en el POS.
+   */
+  itemsDone: boolean;
 }
 
 export function readPosOrder(raw: unknown): PosOrder | null {
@@ -623,7 +634,13 @@ export function readPosOrder(raw: unknown): PosOrder | null {
       .filter((p) => p.status === 'completed')
       .reduce((s, p) => s + toCents(p.totalAmount ?? 0), 0),
     closed: o.status === 'completed' && !!(o.finishedAt || o.pickedUpAt),
+    itemsDone: itemsDone(o.orderItems ?? []),
   };
+}
+
+function itemsDone(items: readonly { status?: string | null; completedAt?: string | null }[]): boolean {
+  const live = items.filter((i) => !GONE_ITEM.has(i.status ?? ''));
+  return live.length > 0 && live.every((i) => i.status === 'completed' || !!i.completedAt);
 }
 
 export interface PosReflection {

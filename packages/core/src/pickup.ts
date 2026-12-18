@@ -437,14 +437,19 @@ export function buildPickupPosOrder(input: PickupPosInput, timeZone: string): Po
   };
 }
 
-/** Nuevo estado según el POS: publicado → en preparación; listo para recoger → listo; cerrado → entregado. */
+/**
+ * Nuevo estado según el POS: publicado → en preparación; listo para recoger, o la comanda terminada en el
+ * comandero (todos sus productos) → listo; cerrado → entregado.
+ */
 export function pickupStatusFromPos(
-  pos: { status: string; closed: boolean },
+  pos: { status: string; closed: boolean; itemsDone?: boolean },
   current: PickupStatus,
 ): PickupStatus | null {
   if (!PICKUP_ACTIVE.includes(current)) return null;
   if (pos.closed) return 'completed';
-  if (pos.status === 'waiting_for_pickup' && current !== 'ready') return 'ready';
+  if (current === 'ready') return null;
+  if (pos.status === 'waiting_for_pickup') return 'ready';
+  if (pos.itemsDone && (pos.status === 'in_progress' || pos.status === 'completed')) return 'ready';
   if (pos.status === 'in_progress' && current === 'paid') return 'preparing';
   return null;
 }

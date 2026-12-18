@@ -332,6 +332,23 @@ describe('pago y POS', () => {
     expect((await row(created.code))?.status).toBe('completed');
   });
 
+  it('la comanda terminada en el comandero cuenta como lista', async () => {
+    const created = await create(input({ lines: [latte(), { itemId: SAND, qty: 1, choices: {} }] }));
+    await pay(created.code, 165);
+    const id = (await row(created.code))?.polotab_id ?? '';
+    const pos = out.polotab.orders.get(id);
+    if (!pos) throw new Error('sin pedido en el POS');
+    expect(pos.status).toBe('in_progress');
+    // Solo una de dos: sigue en preparación.
+    pos.orderItems = pos.orderItems.map((l, i) => (i === 0 ? { ...l, status: 'completed' } : l));
+    await posWebhook(id);
+    expect((await status(created.code, created.accessToken))?.status).toBe('preparing');
+    pos.orderItems = pos.orderItems.map((l) => ({ ...l, status: 'completed' }));
+    await posWebhook(id);
+    expect((await status(created.code, created.accessToken))?.status).toBe('ready');
+    expect(out.mails.at(-1)?.subject).toBe(`¡Tu pedido ${created.code} está listo!`);
+  });
+
   it('si PoloTab falla, avisa una vez y el cron reintenta', async () => {
     out.polotab.orderStatus = 500;
     const created = await create();

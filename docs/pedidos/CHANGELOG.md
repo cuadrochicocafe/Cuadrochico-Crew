@@ -4,6 +4,12 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.14.3 · «listo» del pick-up desde el comandero
+
+- Terminar la comanda en el comandero (todos sus productos) ya cuenta como **listo**: la página del cliente
+  pasa a «¡Listo!» y le llega el correo. Antes solo contaba marcar el pedido «listo para recoger» en el POS
+  (eso también sigue funcionando). Solo aplica a pick-up en línea, no a mayoreo.
+
 ## 1.14.2 · vista previa de la liga del menú
 
 - Al compartir la liga de `/menu` (WhatsApp, Instagram, Facebook) la vista previa dice «Menú · Cuadrochico» y
