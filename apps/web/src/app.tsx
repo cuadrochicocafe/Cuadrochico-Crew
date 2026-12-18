@@ -31,6 +31,9 @@ export function App() {
   };
   useEffect(load, []);
 
+  // El menú y el pick-up son de clientes de la barra: su logo regresa al menú, no a mayoreo.
+  const home = route.name === 'menu' || route.name === 'pickup' ? '/menu' : '/';
+
   // El título de la pestaña: el menú y el pick-up no son de mayoreo.
   const title =
     route.name === 'menu'
@@ -53,11 +56,11 @@ export function App() {
       </a>
       <header class="site-header">
         <a
-          href="/"
+          href={home}
           onClick={(e) => {
             if (route.name === 'order-flow') return;
             e.preventDefault();
-            navigate('/');
+            navigate(home);
           }}
         >
           <img src="/logo_cuadrochico.svg" alt="Cuadrochico" width={160} height={42} />

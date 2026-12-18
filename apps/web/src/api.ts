@@ -15,6 +15,7 @@ import type {
   CreateOrderResponse,
   CreatePickupRequest,
   CreatePickupResponse,
+  DeletePickupResponse,
   OrderResponse,
   PickupOrderResponse,
   PickupSlotsResponse,
@@ -154,6 +155,9 @@ export const api = {
   /** `paymentId`: el que agrega Mercado Pago al regresar (el servidor lo confirma con Mercado Pago). */
   pickup: (code: string, token: string, paymentId?: string) =>
     request<PickupOrderResponse>(`/api/pickup/${enc(code)}${q({ t: token, payment_id: paymentId })}`),
+  /** Borra un pedido sin pagar (también para cambiarlo: regresa lo que tenía). */
+  deletePickup: (code: string, token: string) =>
+    request<DeletePickupResponse>(`/api/pickup/${enc(code)}/borrar${q({ t: token })}`, { method: 'POST' }),
 };
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });

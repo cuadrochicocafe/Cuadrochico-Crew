@@ -3,6 +3,7 @@
  * de mayoreo) y el precio siempre se calcula con el menú de ahora: si algo se agota, la línea lo dice.
  */
 import {
+  type CartLine,
   DEFAULT_PREP_MINUTES,
   type MenuSelection,
   PICKUP_RULES,
@@ -64,6 +65,11 @@ export function addToCart(
   const same = lines.find((l) => l.key === key);
   if (same) return lines.map((l) => (l === same ? { ...l, qty: l.qty + n } : l));
   return [...lines, { key, itemId, qty: n, choices }];
+}
+
+/** Un carrito armado con lo de un pedido (para cambiarlo antes de pagar). */
+export function cartFromLines(lines: readonly CartLine[]): PickupCartLine[] {
+  return lines.reduce<PickupCartLine[]>((cart, l) => addToCart(cart, l.itemId, l.choices, l.qty), []);
 }
 
 export function setQty(lines: readonly PickupCartLine[], key: string, qty: number): PickupCartLine[] {
@@ -138,6 +144,15 @@ export function loadMine(today: string): MyPickup[] {
     return Array.isArray(v) ? v.filter((x) => x?.date === today) : [];
   } catch {
     return [];
+  }
+}
+
+/** Ya no se muestra en el menú (lo borró el cliente). */
+export function forgetMine(code: string, today: string): void {
+  try {
+    localStorage.setItem(MINE_KEY, JSON.stringify(loadMine(today).filter((x) => x.code !== code)));
+  } catch {
+    // Sin almacenamiento: no pasa nada.
   }
 }
 

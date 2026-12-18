@@ -84,8 +84,11 @@ export async function refreshPublicMenu(
 
 /** Lo agotado tiene que verse pronto: al abrir /menu se revisan las pausas si la última revisión es más vieja. */
 export const LIVE_PAUSES_MS = 30_000;
-/** Productos nuevos, precios y productos desactivados: el menú completo pesa más, se revisa con menos prisa. */
-export const LIVE_MENU_MS = 5 * 60_000;
+/**
+ * Productos nuevos, precios y productos u opciones desactivados (no salen en pausas): el menú completo pesa más,
+ * se relee si tiene más de un minuto.
+ */
+export const LIVE_MENU_MS = 60_000;
 
 /** Aparta la revisión (una sola a la vez aunque lleguen muchos clientes juntos). */
 async function claimPauses(db: D1Database, now: Date): Promise<boolean> {
@@ -108,8 +111,8 @@ async function claimMenu(db: D1Database, now: Date): Promise<boolean> {
 }
 
 /**
- * Antes de servir /menu: si las pausas tienen más de 30 s, se vuelven a leer de PoloTab ahí mismo (el cliente
- * ve lo agotado ya); si el menú tiene más de 5 min (o no hay), se relee en segundo plano. Si PoloTab falla, se
+ * Antes de servir /menu y de cobrar un pick-up: si las pausas tienen más de 30 s y el menú más de 1 min, se vuelven
+ * a leer de PoloTab ahí mismo (el cliente ve lo agotado y lo desactivado ya); si no hay menú, se lee en segundo plano. Si PoloTab falla, se
  * sirve lo último guardado. No depende de que lleguen los webhooks.
  */
 export async function refreshLiveMenu(
@@ -120,7 +123,14 @@ export async function refreshLiveMenu(
   if (!polotabEnabled(env)) return;
   const hasMenu = await env.DB.prepare('SELECT 1 AS x FROM pos_menu WHERE id = 1').first();
   if (!hasMenu) inBackground(syncPolotabPrices(env, now, { minIntervalMs: 60_000 }));
-  else if (await claimMenu(env.DB, now)) inBackground(syncPolotabPrices(env, now));
+  else if (await claimMenu(env.DB, now)) {
+    // Ahí mismo (no en segundo plano): lo que se desactivó en el POS ya no sale en esta misma carga.
+    try {
+      await syncPolotabPrices(env, now);
+    } catch (err) {
+      console.error('menú en vivo', err);
+    }
+  }
   if (await claimPauses(env.DB, now)) {
     try {
       await syncPolotabPauses(env, now);

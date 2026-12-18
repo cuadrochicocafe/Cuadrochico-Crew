@@ -1,10 +1,13 @@
 import { formatMXN, type PickupStatus, type PublicPickupOrder } from '@cuadrochico/core';
 import { useEffect, useState } from 'preact/hooks';
 import { api, apiErrorMessage, toApiError } from '../api';
+import { cartFromLines, forgetMine, loadCart, saveCart } from '../pickup/cart';
+import { navigate } from '../router';
 
 /** Mientras el pedido avanza, se vuelve a preguntar cada 15 segundos (el POS cambia «listo» en cualquier momento). */
 const REFRESH_MS = 15_000;
 const LIVE: readonly PickupStatus[] = ['pending_payment', 'paid', 'preparing', 'ready'];
+const PAID: readonly PickupStatus[] = ['paid', 'preparing', 'ready', 'completed'];
 
 const STEPS: { status: PickupStatus; label: string }[] = [
   { status: 'paid', label: 'Pagado' },
@@ -22,6 +25,30 @@ type State =
 /** Página del pedido pick-up: a ella vuelve el cliente desde Mercado Pago y la liga del correo. */
 export function PickupPage({ code, token, paymentId }: { code: string; token: string; paymentId: string }) {
   const [state, setState] = useState<State>({ status: 'loading' });
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  /** Borra el pedido sin pagar; con `edit`, lo regresa al carrito (junto a lo que ya hubiera) y va al menú. */
+  const remove = async (edit: boolean) => {
+    if (state.status !== 'ready') return;
+    if (!edit && !window.confirm('¿Borrar este pedido? No se te cobra nada y se libera la hora.')) return;
+    setBusy(true);
+    setActionError(null);
+    try {
+      const res = await api.deletePickup(code, token);
+      forgetMine(code, res.order.date);
+      if (edit) {
+        saveCart(cartFromLines([...loadCart(), ...res.cart]));
+        navigate('/menu');
+        return;
+      }
+      setState({ status: 'ready', order: res.order });
+    } catch (e) {
+      setActionError(apiErrorMessage(toApiError(e)));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -109,6 +136,23 @@ export function PickupPage({ code, token, paymentId }: { code: string; token: st
           Pagar {formatMXN(o.totalCents)} con Mercado Pago
         </a>
       )}
+      {(o.status === 'pending_payment' || o.status === 'expired') && (
+        <div class="pk-actions">
+          <button type="button" class="pk-action" disabled={busy} onClick={() => remove(true)}>
+            {o.status === 'expired' ? 'Volver a pedirlo' : 'Cambiar pedido'}
+          </button>
+          {o.status === 'pending_payment' && (
+            <button type="button" class="pk-action" disabled={busy} onClick={() => remove(false)}>
+              Borrar pedido
+            </button>
+          )}
+        </div>
+      )}
+      {actionError && (
+        <p role="alert" class="error">
+          {actionError}
+        </p>
+      )}
       <ul class="pk-lines">
         {o.lines.map((l, i) => (
           <li key={i} class="pk-line">
@@ -123,8 +167,7 @@ export function PickupPage({ code, token, paymentId }: { code: string; token: st
         ))}
       </ul>
       <p class="dm-total">
-        {o.status === 'pending_payment' || o.status === 'expired' ? 'Total' : 'Total pagado'}{' '}
-        <strong>{formatMXN(o.totalCents)}</strong>
+        {PAID.includes(o.status) ? 'Total pagado' : 'Total'} <strong>{formatMXN(o.totalCents)}</strong>
       </p>
       <p class="dm-note">Dónde: {o.pickupAddress}</p>
       <p>

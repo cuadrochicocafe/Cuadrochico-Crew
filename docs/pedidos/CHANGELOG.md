@@ -4,6 +4,23 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.15.0 · cambiar o borrar un pick-up sin pagar; menú al día
+
+**Para clientes**
+
+- En la página de un pedido que falta pagar salen **«Cambiar pedido»** (lo borra y regresa todo al carrito para
+  agregar, quitar o cambiar) y **«Borrar pedido»**. Los dos liberan la hora. Si ya venció, sale «Volver a pedirlo».
+  Uno pagado no se puede borrar ahí (eso es cancelar y devolver, en el admin).
+- Si alguien paga un pedido que ya había borrado (la liga de Mercado Pago seguía abierta en otra pestaña), se le
+  devuelve solo y avisa a Telegram.
+- El logo de arriba en el menú y en la página del pedido regresa al menú, no a mayoreo.
+- El menú se relee de PoloTab si tiene más de 1 minuto (antes 5), ahí mismo: lo que se desactiva en el POS deja
+  de salir enseguida. Lo agotado (pausas) se sigue revisando cada 30 s. Al pagar un pick-up también se revisa,
+  para no cobrar algo que se acaba de agotar.
+
+Los pedidos sin pagar ya se liberaban solos a los 15 minutos; los links de «Ver mi pedido» del menú solo
+muestran los de hoy.
+
 ## 1.14.3 · «listo» del pick-up desde el comandero
 
 - Terminar la comanda en el comandero (todos sus productos) ya cuenta como **listo**: la página del cliente
