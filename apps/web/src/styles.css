@@ -2479,6 +2479,222 @@ html.staff .dialog .btn.primary {
   margin: 0 0 0.5rem;
 }
 
+/* Pick-up en línea (menú digital, etapa 2) */
+.pk-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--cream) 70%, transparent);
+}
+.pk-bar .dm-cta {
+  box-shadow: var(--shadow);
+}
+.pk-mine {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+.pk-mine-link {
+  display: block;
+  padding: 0.6rem 0.9rem;
+  border-radius: 12px;
+  background: var(--blue);
+  color: var(--paper);
+  font-weight: 600;
+  text-decoration: none;
+}
+.pk-mine-item + .pk-mine-item {
+  margin-top: 0.4rem;
+}
+.pk-form {
+  margin: 0;
+}
+.pk-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0 1rem;
+}
+.pk-line {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.pk-line-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pk-line-name {
+  font-weight: 600;
+}
+.pk-line-opts {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.pk-line-problem {
+  color: var(--accent-text);
+  font-size: 0.9rem;
+}
+.pk-line.is-off .pk-line-name {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.pk-line-price {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pk-qty {
+  flex: none;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.pk-qty button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--blue);
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.pk-qty button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.pk-qty-n {
+  min-width: 1.5rem;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pk-qty-sheet {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 0.5rem;
+}
+.pk-times {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.pk-later-label {
+  white-space: nowrap;
+}
+.pk-later select {
+  min-height: 32px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+}
+.pk-later.is-on select option {
+  color: var(--blue);
+}
+.pk-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+  font-weight: 500;
+}
+.pk-fields input {
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--blue);
+  font: inherit;
+}
+.pk-fields input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.pk-err {
+  color: var(--error);
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+.pk-page .pk-lines {
+  padding: 0;
+  margin-bottom: 0.75rem;
+}
+.pk-code {
+  color: var(--muted);
+  margin: 0.25rem 0 0.75rem;
+}
+.pk-status {
+  padding: 1rem;
+  border-radius: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  margin-bottom: 1rem;
+}
+.pk-status h1 {
+  font-family: var(--display);
+  margin: 0 0 0.25rem;
+  font-size: 2rem;
+}
+.pk-status p {
+  margin: 0;
+}
+.pk-status .pk-time {
+  margin-top: 0.5rem;
+  font-size: 1.1rem;
+}
+.pk-st-ready {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: var(--paper);
+}
+.pk-st-cancelled,
+.pk-st-expired {
+  background: var(--warn-bg);
+}
+.pk-steps {
+  display: flex;
+  gap: 0.25rem;
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+}
+.pk-step {
+  flex: 1;
+  padding-top: 0.5rem;
+  border-top: 4px solid var(--line-strong);
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+.pk-step.is-done {
+  border-top-color: var(--accent);
+  color: var(--blue);
+  font-weight: 600;
+}
+.pk-pay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+  text-decoration: none;
+}
+
 /* ---------- Tablero de ventas (admin) */
 .sv-periods {
   border: 0;

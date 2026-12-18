@@ -12,6 +12,7 @@ export * from './holidays';
 export * from './inbox';
 export * from './links';
 export * from './orderLimits';
+export * from './pickup';
 export * from './polotab';
 export * from './polotabPauses';
 export * from './posSales';

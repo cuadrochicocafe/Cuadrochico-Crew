@@ -6,6 +6,7 @@ import type { ConfigCheck, TeamCatalogResponse, TeamExcelStatus } from '@cuadroc
 import { calendarEnabled } from './calendar';
 import { readCatalog } from './catalog';
 import type { Env } from './env';
+import { pickupEnabled, pickupStatusLine } from './pickup';
 import { polotabEnabled, polotabStatus } from './polotab';
 import { polotabOrdersEnabled, polotabOrdersStatus } from './polotabOrders';
 import { staffList } from './staff';
@@ -201,6 +202,14 @@ export async function configChecks(env: Env): Promise<ConfigCheck[]> {
         : po.errors.length
           ? `⚠️ ${po.errors.map((e) => `${e.code}: ${e.error}`).join(' ')}`
           : `Prendido: ${po.sent} pedido(s) por entregar ya están en PoloTab. Entran como borrador y aparecen en el POS a la hora de apertura del día en que se preparan: el de la entrega, o el día anterior si son más de 24 bebidas o la entrega es en la primera hora después de abrir.`,
+  });
+
+  const pickupLine = await pickupStatusLine(env);
+  add({
+    key: 'pickup',
+    label: 'Pick-up en línea (menú digital)',
+    status: !pickupEnabled(env) ? 'off' : pickupLine.includes('error') ? 'warn' : 'ok',
+    detail: pickupLine,
   });
 
   return checks;

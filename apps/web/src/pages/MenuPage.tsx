@@ -1,8 +1,10 @@
 import {
   defaultSelection,
   formatMXN,
+  localDate,
   type MenuSelection,
   missingGroups,
+  PICKUP_RULES,
   type PublicGroup,
   type PublicItem,
   type PublicMenu,
@@ -11,6 +13,17 @@ import {
 } from '@cuadrochico/core';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, apiErrorMessage, toApiError } from '../api';
+import { CheckoutSheet } from '../pickup/CheckoutSheet';
+import {
+  addToCart,
+  cartUnits,
+  loadCart,
+  loadMine,
+  type PickupCartLine,
+  priceCart,
+  saveCart,
+} from '../pickup/cart';
+import { useSheet } from '../pickup/sheet';
 
 /** Cada cuánto se vuelve a preguntar mientras la página está a la vista (una pausa en el POS debe verse pronto). */
 const REFRESH_MS = 20_000;
@@ -19,7 +32,7 @@ type State =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'empty' }
-  | { status: 'ready'; menu: PublicMenu };
+  | { status: 'ready'; menu: PublicMenu; pickup: boolean };
 
 const slug = (s: string) =>
   s
@@ -28,29 +41,6 @@ const slug = (s: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-
-/** Cierra la ficha al tocar fuera también donde el navegador aún no entiende `closedby="any"`. */
-function lightDismissFallback(dialog: HTMLDialogElement): () => void {
-  if ('closedBy' in HTMLDialogElement.prototype) return () => {};
-  // Se mira la posición del dedo, no el elemento: el propio <dialog> recibe los toques en su relleno.
-  const outside = (e: PointerEvent) => {
-    const r = dialog.getBoundingClientRect();
-    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-  };
-  let pressedOutside = false;
-  const down = (e: PointerEvent) => {
-    pressedOutside = outside(e);
-  };
-  const up = (e: PointerEvent) => {
-    if (pressedOutside && outside(e)) dialog.close();
-  };
-  dialog.addEventListener('pointerdown', down);
-  dialog.addEventListener('pointerup', up);
-  return () => {
-    dialog.removeEventListener('pointerdown', down);
-    dialog.removeEventListener('pointerup', up);
-  };
-}
 
 const groupHint = (g: PublicGroup) =>
   g.min >= 1 && g.max === 1
@@ -61,27 +51,31 @@ const groupHint = (g: PublicGroup) =>
         ? `elige de ${g.min} a ${g.max}`
         : `opcional, hasta ${g.max}`;
 
+interface SheetProps {
+  item: PublicItem;
+  /** Se puede pedir en línea; `room` = piezas que todavía caben en el pedido. */
+  pickup: boolean;
+  room: number;
+  onAdd: (choices: MenuSelection, qty: number) => void;
+  onClose: () => void;
+}
+
 /** Ficha de un producto: se arma la bebida tocando las opciones y se ve el precio al momento. */
-function ProductSheet({ item, onClose }: { item: PublicItem; onClose: () => void }) {
+function ProductSheet({ item, pickup, room, onAdd, onClose }: SheetProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const [picked, setPicked] = useState<MenuSelection>(() => defaultSelection(item));
-
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    d.showModal();
-    const undo = lightDismissFallback(d);
-    return () => {
-      undo();
-      if (d.open) d.close();
-    };
-  }, []);
+  const [qty, setQty] = useState(1);
+  useSheet(ref);
 
   // El menú se actualiza solo: si algo elegido se agota mientras la ficha está abierta, se quita.
   const sel: MenuSelection = {};
   for (const g of item.groups)
     sel[g.id] = (picked[g.id] ?? []).filter((id) => g.choices.some((c) => c.id === id && c.available));
   const missing = missingGroups(item, sel);
+  // Falta elegir (p. ej. frío o caliente) no es lo mismo que «se acabó» (todas sus opciones agotadas).
+  const soldOut = item.groups.filter((g) => missing.includes(g.name) && !g.choices.some((c) => c.available));
+  const toPick = missing.filter((m) => !soldOut.some((g) => g.name === m));
+  const n = Math.min(qty, Math.max(room, 1));
   const titleId = `dm-sheet-${item.id}`;
 
   return (
@@ -132,14 +126,52 @@ function ProductSheet({ item, onClose }: { item: PublicItem; onClose: () => void
           );
         })}
       <div class="dm-sheet-foot">
-        {missing.length > 0 && <p class="dm-sold">Se acabó: {missing.join(', ')}.</p>}
+        {soldOut.length > 0 && <p class="dm-sold">Se acabó: {soldOut.map((g) => g.name).join(', ')}.</p>}
+        {pickup && item.available && toPick.length > 0 && (
+          <p class="dm-sold">Elige {toPick.join(' y ').toLowerCase()}.</p>
+        )}
+        {pickup && item.available && (
+          <fieldset class="pk-qty pk-qty-sheet">
+            <legend class="sv-sr">Cantidad</legend>
+            <button type="button" aria-label="Uno menos" disabled={n <= 1} onClick={() => setQty(n - 1)}>
+              −
+            </button>
+            <span class="pk-qty-n" aria-live="polite">
+              {n}
+            </span>
+            <button type="button" aria-label="Uno más" disabled={n >= room} onClick={() => setQty(n + 1)}>
+              +
+            </button>
+          </fieldset>
+        )}
         <p class="dm-total">
-          Total <strong>{formatMXN(selectionTotal(item, sel))}</strong>
+          Total <strong>{formatMXN(selectionTotal(item, sel) * (pickup ? n : 1))}</strong>
         </p>
-        <button type="button" class="dm-cta" disabled>
-          Pedir en línea · muy pronto
-        </button>
-        <p class="dm-note">Por ahora, pídelo en la barra.</p>
+        {pickup ? (
+          <>
+            <button
+              type="button"
+              class="dm-cta"
+              disabled={!item.available || missing.length > 0 || room < 1}
+              onClick={() => {
+                onAdd(sel, n);
+                ref.current?.close();
+              }}
+            >
+              Agregar al pedido
+            </button>
+            {room < 1 && (
+              <p class="dm-note">Tu pedido ya tiene {PICKUP_RULES.maxUnits} piezas, el máximo en línea.</p>
+            )}
+          </>
+        ) : (
+          <>
+            <button type="button" class="dm-cta" disabled>
+              Pedir en línea · muy pronto
+            </button>
+            <p class="dm-note">Por ahora, pídelo en la barra.</p>
+          </>
+        )}
       </div>
     </dialog>
   );
@@ -169,9 +201,18 @@ function Item({ item, onOpen }: { item: PublicItem; onOpen: (id: string) => void
   );
 }
 
+const TZ = 'America/Monterrey';
+
 export function MenuPage() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [openId, setOpenId] = useState<string | null>(null);
+  const [cart, setCartState] = useState<PickupCartLine[]>(loadCart);
+  const [checkout, setCheckout] = useState(false);
+  const mine = loadMine(localDate(new Date(), TZ));
+  const setCart = (lines: PickupCartLine[]) => {
+    setCartState(lines);
+    saveCart(lines);
+  };
 
   useEffect(() => {
     let alive = true;
@@ -179,7 +220,10 @@ export function MenuPage() {
       api
         .menu()
         .then((r) => {
-          if (alive) setState(r.menu ? { status: 'ready', menu: r.menu } : { status: 'empty' });
+          if (alive)
+            setState(
+              r.menu ? { status: 'ready', menu: r.menu, pickup: r.pickup === true } : { status: 'empty' },
+            );
         })
         .catch((e: unknown) => {
           // Si ya había menú, se queda el que estaba (la señal puede ir y venir).
@@ -214,6 +258,9 @@ export function MenuPage() {
     return <p>El menú no está disponible en este momento. Vuelve en un ratito.</p>;
 
   const { sections } = state.menu;
+  const pickup = state.pickup;
+  const units = cartUnits(cart);
+  const cartTotal = priceCart(cart, state.menu).reduce((s, l) => s + l.lineCents, 0);
   // La ficha usa el producto del menú más reciente: si se agota mientras está abierta, se ve ahí mismo.
   const open = openId ? sections.flatMap((x) => x.items).find((it) => it.id === openId) : undefined;
   return (
@@ -221,7 +268,25 @@ export function MenuPage() {
       <h1 id="dm-title" class="dm-title">
         Menú
       </h1>
-      <p class="dm-note">Lo que ves está disponible ahorita en la barra; se actualiza solo.</p>
+      <p class="dm-note">
+        {pickup
+          ? 'Pide y paga aquí para recogerlo hoy en la barra. Lo que ves está disponible ahorita; se actualiza solo.'
+          : 'Lo que ves está disponible ahorita en la barra; se actualiza solo.'}
+      </p>
+      {mine.length > 0 && (
+        <ul class="pk-mine">
+          {mine.map((m) => (
+            <li key={m.code} class="pk-mine-item">
+              <a
+                class="pk-mine-link"
+                href={`/pickup/${encodeURIComponent(m.code)}?t=${encodeURIComponent(m.token)}`}
+              >
+                Ver mi pedido {m.code} ›
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       {sections.length > 1 && (
         <nav class="dm-nav" aria-label="Secciones del menú">
           {sections.map((s) => (
@@ -241,7 +306,34 @@ export function MenuPage() {
           </ul>
         </section>
       ))}
-      {open && <ProductSheet key={open.id} item={open} onClose={() => setOpenId(null)} />}
+      {open && (
+        <ProductSheet
+          key={open.id}
+          item={open}
+          pickup={pickup}
+          room={PICKUP_RULES.maxUnits - units}
+          onAdd={(choices, qty) => setCart(addToCart(cart, open.id, choices, qty))}
+          onClose={() => setOpenId(null)}
+        />
+      )}
+      {pickup && units > 0 && !checkout && (
+        <div class="pk-bar">
+          <button type="button" class="dm-cta" onClick={() => setCheckout(true)}>
+            Ver pedido · {units} {units === 1 ? 'pieza' : 'piezas'} · {formatMXN(cartTotal)}
+          </button>
+        </div>
+      )}
+      {pickup && checkout && (
+        <CheckoutSheet
+          menu={state.menu}
+          lines={cart}
+          onLines={(lines) => {
+            setCart(lines);
+            if (!lines.length) setCheckout(false);
+          }}
+          onClose={() => setCheckout(false)}
+        />
+      )}
     </section>
   );
 }

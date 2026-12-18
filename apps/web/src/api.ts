@@ -3,6 +3,8 @@ import type {
   AdminConfigResponse,
   AdminOrder,
   AdminOrdersResponse,
+  AdminPickupOrder,
+  AdminPickupOrdersResponse,
   AdminTestRequest,
   AdminTestResponse,
   AdminUpdateOrderRequest,
@@ -11,7 +13,11 @@ import type {
   CatalogResponse,
   CreateOrderRequest,
   CreateOrderResponse,
+  CreatePickupRequest,
+  CreatePickupResponse,
   OrderResponse,
+  PickupOrderResponse,
+  PickupSlotsResponse,
   PublicMenuResponse,
   SalesDashboard,
   StaffListResponse,
@@ -23,6 +29,7 @@ const ERROR_CODES = {
   validation: true,
   quote: true,
   slot: true,
+  pickup_slot: true,
   captcha: true,
   too_many_pending: true,
   not_cancellable: true,
@@ -73,6 +80,7 @@ export function apiErrorMessage(e: ApiError): string {
     case 'quote':
       return e.messages.join(' ');
     case 'slot':
+    case 'pickup_slot':
     case 'captcha':
     case 'too_many_pending':
     case 'not_cancellable':
@@ -140,6 +148,12 @@ export const api = {
     request<OrderResponse>(`/api/orders/${enc(code)}${q({ t: token })}`),
   cancelOrder: (code: string, token: string) =>
     request<OrderResponse>(`/api/orders/${enc(code)}/cancel${q({ t: token })}`, { method: 'POST' }),
+  pickupSlots: (prep: number) => request<PickupSlotsResponse>(`/api/pickup/horarios${q({ prep })}`),
+  createPickup: (body: CreatePickupRequest) =>
+    request<CreatePickupResponse>('/api/pickup', { method: 'POST', body: JSON.stringify(body) }),
+  /** `paymentId`: el que agrega Mercado Pago al regresar (el servidor lo confirma con Mercado Pago). */
+  pickup: (code: string, token: string, paymentId?: string) =>
+    request<PickupOrderResponse>(`/api/pickup/${enc(code)}${q({ t: token, payment_id: paymentId })}`),
 };
 
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
@@ -171,6 +185,20 @@ export const adminApi = {
       method: 'PATCH',
       headers: bearer(token),
       body: JSON.stringify(body),
+    }),
+  pickups: (token: string, date?: string) =>
+    request<AdminPickupOrdersResponse>(`/api/admin/pickup${q({ date })}`, { headers: bearer(token) }),
+  /** Cancela un pick-up y devuelve el pago en Mercado Pago (solo gerentes). */
+  cancelPickup: (token: string, code: string) =>
+    request<{ order: AdminPickupOrder }>(`/api/admin/pickup/${enc(code)}/cancel`, {
+      method: 'POST',
+      headers: bearer(token),
+    }),
+  /** Manda el pick-up al POS ya o reintenta si falló (solo gerentes). */
+  pickupPos: (token: string, code: string) =>
+    request<{ order: AdminPickupOrder }>(`/api/admin/pickup/${enc(code)}/pos`, {
+      method: 'POST',
+      headers: bearer(token),
     }),
   /** Publica el borrador en el POS sin esperar al día en que se prepara (solo gerentes). */
   publishPos: (token: string, code: string) =>

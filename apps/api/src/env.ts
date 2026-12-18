@@ -46,6 +46,11 @@ export interface Env {
    * Va en wrangler.jsonc, no es secreto.
    */
   POLOTAB_ORDERS?: string;
+  /**
+   * "on": el menú digital deja pedir y pagar en línea para recoger hoy (src/pickup.ts). Necesita Mercado Pago y
+   * PoloTab. Cualquier otro valor lo apaga. Va en wrangler.jsonc, no es secreto.
+   */
+  PICKUP_ORDERS?: string;
 }
 
 export type AppEnv = { Bindings: Env; Variables: { actor: Actor } };

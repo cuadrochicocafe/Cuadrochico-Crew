@@ -36,6 +36,7 @@ export type Route =
   | { name: 'admin' }
   | { name: 'privacy' }
   | { name: 'menu' }
+  | { name: 'pickup'; code: string }
   | { name: 'not-found' };
 
 export function matchRoute(path: string): Route {
@@ -44,6 +45,8 @@ export function matchRoute(path: string): Route {
   if (clean === '/admin') return { name: 'admin' };
   if (clean === '/privacidad') return { name: 'privacy' };
   if (clean === '/menu') return { name: 'menu' };
+  const p = /^\/pickup\/([^/]+)$/.exec(clean);
+  if (p?.[1]) return { name: 'pickup', code: decodeURIComponent(p[1]) };
   const m = /^\/pedido\/([^/]+)$/.exec(clean);
   if (m?.[1]) return { name: 'order', code: decodeURIComponent(m[1]) };
   return { name: 'not-found' };

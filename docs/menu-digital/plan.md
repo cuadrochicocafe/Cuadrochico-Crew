@@ -1,6 +1,6 @@
 # Menú digital y pedidos para recoger · plan
 
-Estado: **plan** (dic. 2026). Nada construido todavía.
+Estado: **etapa 2 construida, apagada** (dic. 2026). La etapa 1 (ver el menú) está publicada; pedir y pagar (etapa 2) está listo para probar con el equipo con el interruptor `PICKUP_ORDERS`.
 
 ## 1. En corto
 
@@ -21,13 +21,13 @@ algo, en el menú se apaga solo. Desde ahí el cliente puede **pedir para recoge
 | Pago | **Solo Mercado Pago** (tarjeta, saldo MP). Pago completo al pedir. | No hay tiempo de validar transferencias. Pagado = no hay pedidos fantasma. |
 | Hora | El cliente elige **«lo antes posible»** o una hora en bloques de 10 min. | Lo antes posible = ahora + el tiempo del producto más tardado del pedido. |
 | Tiempos | **Tiempo de preparación por producto** (bebida 5 min, sándwich 15 min…), editable. | Los sándwiches tardan; la hora mínima sale sola. |
-| Cupo | **Máximo de pedidos o productos por bloque de 10 min**, editable; los bloques llenos no se ofrecen. | Que la web no ahogue a la barra en hora pico. |
+| Cupo | **3 pedidos por bloque de 10 min** (decidido); los bloques llenos no se ofrecen. | Que la web no ahogue a la barra en hora pico. |
 | Horario | Abre a la hora de apertura; **último pedido 30 min antes de cerrar**. Cerrado en feriados (ya existe la regla). | Mismo calendario que mayoreo. |
 | Forma de pago en PoloTab | Dar de alta **«Mercado Pago»** como forma de pago en Backoffice y usarla en pick-up **y en mayoreo**. | Que en los reportes salga con su nombre. Hoy mayoreo lo manda como «otro» con el id de MP porque la API trae una lista fija de formas de pago: **[VERIFICAR]** si acepta una dada de alta en Backoffice; si no, se queda como «otro». |
 | Canal en PoloTab | **Empezar sin canal nuevo:** el menú del POS, como mayoreo; los pedidos web llevan la nota «PICK-UP WEB». Crear el canal **«Pick-up web»** solo si hace falta. | La forma de pago no distingue web de barra (en barra también pagan con QR de MP). El canal sirve si se quiere apagar algo solo en la web (p. ej. sándwiches en hora pico) o ver esas ventas separadas en los reportes de PoloTab. |
 | Qué se puede pedir | Lo que esté **visible en ese canal y sin pausa**. Con sus tamaños y modificadores (leche, jarabe, grano, frío/caliente). | Exactamente el POS. |
 | Cancelaciones | El cliente no cancela solo. Si se acaba algo después de pagar, el admin cancela con **reembolso automático** de MP. | Ya existe en mayoreo. |
-| Propina | Opcional (0/10/15 %), al final. | **[DECIDIR]** |
+| Propina | **Sin propina por ahora** (decidido). | Más simple; se puede agregar después. |
 | Datos del cliente | Nombre, celular (para avisarle) y correo (recibo). Sin cuenta ni contraseña. | Rápido; el nombre va en el pedido del POS. |
 
 ## 3. Experiencia del cliente
@@ -94,12 +94,47 @@ Igual que mayoreo, pero inmediato:
 - **1.10.0 · etapa 1 lista para revisar:** `/menu` muestra el menú del canal POS con precios, opciones y lo
   pausado. Falta: revisar con el menú real que las secciones y los nombres salgan bien (los menús del canal son
   las secciones; los productos sin precio se ocultan), fotos y descripciones (pestaña «Menú digital») y el QR.
+- **1.14.0 · etapa 2 construida (apagada):** carrito en `/menu`, hora («lo antes posible» o bloques de 10 min, 3
+  pedidos por bloque, último bloque 30 min antes de cerrar, solo hoy), datos del cliente, pago completo con
+  Mercado Pago, pedido al POS (publicado ya si es lo antes posible; 40 min antes si es para más tarde), página
+  del pedido en vivo (`/pickup/CÓDIGO`), correos de «pagado» y «listo», y en `/admin` la sección «Pick-up en
+  línea de hoy» para cancelar con devolución automática. Detalle en la sección 9.
+
+## 9. Cómo funciona (etapa 2) y cómo se prende
+
+**Reglas** (en `packages/core/src/pickup.ts`, `PICKUP_RULES`):
+
+- Horarios de **hoy** en bloques de 10 min: el primero es ahora (o la apertura) + preparación + 5 min de margen;
+  el último, 30 min antes de cerrar. Feriados y días cerrados: no hay pedidos.
+- Preparación = lo que tarda lo más lento del pedido (lo que diga el POS en «tiempo de preparación»; si no dice,
+  5 min bebidas y 15 min alimentos) + 2 min por cada pieza extra. Hasta 10 piezas por pedido (más es mayoreo).
+- **3 pedidos por bloque.** Un pedido sin pagar aparta su lugar 15 min; después se libera.
+- Pago completo con Mercado Pago, sin propina, mismos precios que la barra (los del POS).
+- Frío o caliente no viene marcado: el cliente lo elige. En el americano la leche sale «Sin leche».
+
+**Del pago al POS:** con el pago aprobado (webhook de Mercado Pago, o al volver el cliente de Mercado Pago) el
+pedido pasa a «pagado», le llega un correo con su liga y entra a PoloTab «para llevar» con la nota
+`PICK-UP WEB · pagado · PU-XXXX`, la hora y el pago como «otro» con el id de Mercado Pago. Si es lo antes posible
+se publica ya; si es para más tarde, 40 min antes (el cron corre cada 15 min). Después el POS manda: «listo para
+recoger» y «entregado» se ven en la página del cliente (y «listo» le manda un correo). Telegram solo avisa
+problemas: PoloTab falló, el total del POS no cuadra, pago tarde o anulado en el POS.
+
+**Cancelar:** solo un gerente, en `/admin` → «Pick-up en línea de hoy» → «Cancelar y devolver». Mercado Pago
+devuelve el total y el pedido se anula en el POS. Si Mercado Pago no devuelve, no se cancela.
+
+**Prenderlo:** en `apps/api/wrangler.jsonc`, `"PICKUP_ORDERS": "on"` (necesita Mercado Pago y PoloTab
+configurados; «Estado de la configuración» en `/admin` dice qué falta). Para apagarlo, cualquier otro valor: los
+pedidos ya pagados se siguen mandando al POS y reflejando.
+
+**Antes de abrirlo a clientes (prueba de la etapa 2):** con el interruptor prendido, el equipo hace pedidos de
+prueba de verdad (con pago y devolución desde el admin) y revisa en el POS que cada uno salga con las mismas
+bebidas, opciones y total. La etapa queda cuando 20 pedidos cuadran al centavo.
 
 ## 8. Riesgos
 
 - **Hora pico:** sin cupo por bloque, la web puede llenar la barra. Por eso el cupo es parte de la etapa 2.
 - **No-shows:** el pedido ya está pagado; definir cuánto se guarda (p. ej., hasta el cierre).
-- **Comisión de Mercado Pago:** se absorbe o se refleja en el precio del canal web **[DECIDIR]**.
+- **Comisión de Mercado Pago:** la **absorbe el café** (decidido): en línea cuesta lo mismo que en la barra.
 - **Webhooks de PoloTab** sin firma documentada: igual que hoy, del webhook solo se usa el id y se vuelve a pedir
   el dato a la API.
 - Facturación (CFDI) fuera del alcance inicial.
