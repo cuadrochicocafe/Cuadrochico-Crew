@@ -1,6 +1,6 @@
 # Menú digital y pedidos para recoger · plan
 
-Estado: **etapa 2 construida, apagada** (dic. 2026). La etapa 1 (ver el menú) está publicada; pedir y pagar (etapa 2) está listo para probar con el equipo con el interruptor `PICKUP_ORDERS`.
+Estado: **etapa 2 prendida, en pruebas con el equipo** (dic. 2026). La etapa 1 (ver el menú) está publicada; pedir y pagar (etapa 2) está prendido con `PICKUP_ORDERS = "on"` mientras se hacen los 20 pedidos de prueba.
 
 ## 1. En corto
 

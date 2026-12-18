@@ -29,7 +29,7 @@
     // "on" para que los pedidos pagados entren solos al POS de PoloTab (docs/pedidos/operacion.md, paso 7).
     "POLOTAB_ORDERS": "on",
     // "on" para pedir y pagar en línea en /menu y recoger hoy (docs/menu-digital/plan.md, sección 9).
-    "PICKUP_ORDERS": "off",
+    "PICKUP_ORDERS": "on",
     "TEAM_INBOX_FORM_CSV_URL": "https://docs.google.com/spreadsheets/d/e/2PACX-1vSTZvLnwScq_XwswZov0mubidTnB9Z4FFwN_etMaIYWIkUhrXfAu-RWQRxmbGdN1hSJ7-J4K3slpkjq/pub?output=csv"
   },
   // Cada 15 minutos: pedidos vencidos, recordatorios, Excel, buzón y catálogo del equipo.
