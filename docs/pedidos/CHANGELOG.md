@@ -4,6 +4,15 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.17.0 · página de enlaces: diseño propio y tarjeta de lealtad
+
+- Diseño nuevo, como una carta de café impresa y no como botones de plantilla: nombres grandes con la tipografía
+  de la marca, renglones con líneas finas, el primer enlace destacado en azul, Instagram y TikTok como texto al pie.
+- Arriba, a mano, el horario de hoy según la hora: «Hoy abrimos de 8:00 a 21:00», «Abierto hasta las 21:00»,
+  «Ya cerramos por hoy» o el feriado.
+- Se suma «Tarjeta de lealtad» (registro en Motive). Se puede mover en el admin.
+- Las fuentes de la marca salen en `/fonts/` con nombre fijo (las copia la compilación de la web desde @fontsource).
+
 ## 1.16.0 · página de enlaces en cuadrochicocafe.com
 
 - **cuadrochicocafe.com** es nuestra página de enlaces (como Beacons): menú y pedidos para recoger, pedidos de

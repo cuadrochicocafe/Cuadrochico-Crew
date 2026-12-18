@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { assignLinkIds, isBotAgent, LinksUpdateSchema, linkIcon, renderLinksPage } from '../src';
+import {
+  assignLinkIds,
+  defaultSettings,
+  isBotAgent,
+  LinksUpdateSchema,
+  linkIcon,
+  renderLinksPage,
+  todayHoursText,
+} from '../src';
 
 describe('página de enlaces', () => {
   it('ícono según la liga', () => {
@@ -43,9 +51,37 @@ describe('página de enlaces', () => {
       links: [{ id: 'x', label: '<b>Hola</b>', note: '"y"', url: 'https://a.mx' }],
       origin: 'https://cuadrochicocafe.com',
       address: 'Av. Fundadores',
+      today: null,
     });
     expect(html).toContain('&lt;b&gt;Hola&lt;/b&gt;');
     expect(html).toContain('&quot;y&quot;');
     expect(html).not.toContain('<b>Hola');
+  });
+});
+
+describe('horario de hoy', () => {
+  it('según la hora, con feriados', () => {
+    const at = (iso: string) => todayHoursText(new Date(iso), defaultSettings);
+    // Lunes 21 de diciembre de 2026 en Monterrey (UTC−6); abre 08:00–21:00.
+    expect(at('2026-12-21T13:00:00Z')).toBe('Hoy abrimos de 8:00 a 21:00'); // 07:00
+    expect(at('2026-12-21T16:00:00Z')).toBe('Abierto hasta las 21:00'); // 10:00
+    expect(at('2026-12-22T03:30:00Z')).toBe('Ya cerramos por hoy'); // 21:30
+    expect(at('2026-12-24T16:00:00Z')).toBe('Hoy cerramos por Nochebuena');
+  });
+
+  it('las redes van al pie y el primero va destacado', () => {
+    const html = renderLinksPage({
+      links: [
+        { id: 'menu', label: 'Menú', note: '', url: 'https://pedidos.cuadrochicocafe.com/menu' },
+        { id: 'instagram', label: 'Instagram', note: '', url: 'https://www.instagram.com/cuadrochicocafe/' },
+        { id: 'mayoreo', label: 'Mayoreo', note: '', url: 'https://pedidos.cuadrochicocafe.com/' },
+      ],
+      origin: 'https://cuadrochicocafe.com',
+      address: 'x',
+      today: 'Hoy abrimos de 8:00 a 21:00',
+    });
+    expect(html).toContain('<a class="r f" href="/ir/menu">');
+    expect(html).toContain('<p class="s"><a href="/ir/instagram">Instagram</a></p>');
+    expect(html).toContain('Hoy abrimos de 8:00 a 21:00');
   });
 });

@@ -4,6 +4,8 @@
  * servidor (sin JavaScript), para que abra rápido en el navegador de Instagram con señal débil.
  */
 import { z } from 'zod';
+import { closedHoliday, localDate, weekdayOf, zonedToUtc } from './schedule';
+import type { Settings } from './schema';
 
 /** Enlaces en la página, como máximo. */
 export const MAX_LINKS = 30;
@@ -144,24 +146,58 @@ export interface LinksPageInput {
   /** Origen público de la página (para la vista previa al compartir), sin diagonal final. */
   origin: string;
   address: string;
+  /** «Hoy abrimos de 8:00 a 21:00», «Hoy cerramos»… (null si no se sabe). */
+  today: string | null;
 }
 
-/** HTML de la página de enlaces. Cada botón pasa por /ir/ID (cuenta el clic y redirige). */
-export function renderLinksPage({ links, origin, address }: LinksPageInput): string {
-  const title = 'Cuadrochico · Café de especialidad en Monterrey';
-  const desc = 'Menú, pedidos para recoger, pedidos de mayoreo, ubicación y redes de Cuadrochico.';
-  const items = links
-    .map(
-      (l) =>
-        `<li><a class="b" href="/ir/${esc(encodeURIComponent(l.id))}" rel="noopener">${icon(linkIcon(l.url, l.label))}<span class="t"><span class="l">${esc(l.label)}</span>${l.note ? `<span class="n">${esc(l.note)}</span>` : ''}</span></a></li>`,
-    )
-    .join('');
+/** Las redes van como texto al pie, no como botones grandes. */
+const SOCIAL: readonly LinkIcon[] = ['instagram', 'tiktok', 'facebook'];
+
+const hhmm = (t: string) => t.replace(/^0(\d)/, '$1');
+
+/**
+ * El horario de hoy para la página, en palabras y según la hora: «Hoy abrimos de 8:00 a 21:00» antes de abrir,
+ * «Abierto hasta las 21:00» mientras está abierto, «Ya cerramos por hoy» después.
+ */
+export function todayHoursText(now: Date, settings: Settings): string {
+  const date = localDate(now, settings.timezone);
+  const holiday = closedHoliday(date, settings);
+  if (holiday) return `Hoy cerramos por ${holiday}`;
+  const windows = settings.closedDates.includes(date) ? [] : (settings.hours[weekdayOf(date)] ?? []);
+  if (!windows.length) return 'Hoy no abrimos';
+  const at = (t: string) => zonedToUtc(date, t, settings.timezone).getTime();
+  const t = now.getTime();
+  const open = windows.find(([a, b]) => t >= at(a) && t < at(b));
+  if (open) return `Abierto hasta las ${hhmm(open[1])}`;
+  const next = windows.find(([a]) => t < at(a));
+  if (!next) return 'Ya cerramos por hoy';
+  if (next !== windows[0]) return `Volvemos a las ${hhmm(next[0])}`;
+  return `Hoy abrimos ${windows.map(([a, b]) => `de ${hhmm(a)} a ${hhmm(b)}`).join(' y ')}`;
+}
+
+/**
+ * HTML de la página de enlaces: como una carta de café impresa, no como botones de plantilla. El primer enlace va
+ * destacado; las redes van como texto al pie. Cada liga pasa por /ir/ID (cuenta el clic y redirige).
+ */
+export function renderLinksPage({ links, origin, address, today }: LinksPageInput): string {
+  const title = 'Cuadrochico · Barra de café en Monterrey';
+  const desc = 'Menú y pedidos para recoger, pedidos de mayoreo, cómo llegar y redes de Cuadrochico.';
+  const href = (l: PublicLink) => `/ir/${esc(encodeURIComponent(l.id))}`;
+  const social = links.filter((l) => SOCIAL.includes(linkIcon(l.url, l.label)));
+  const main = links.filter((l) => !social.includes(l));
+  const [first, ...rest] = main;
+  const row = (l: PublicLink, cls: string) =>
+    `<li><a class="${cls}" href="${href(l)}"><span class="l">${esc(l.label)}</span>${l.note ? `<span class="n">${esc(l.note)}</span>` : ''}<span class="a" aria-hidden="true">→</span></a></li>`;
+  const list = [first ? row(first, 'r f') : '', ...rest.map((l) => row(l, 'r'))].join('');
+  const socials = social
+    .map((l) => `<a href="${href(l)}">${esc(l.label)}</a>`)
+    .join('<span aria-hidden="true"> · </span>');
   return `<!doctype html>
 <html lang="es-MX">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#13293D">
+<meta name="theme-color" content="#f6f2ea">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta property="og:type" content="website">
@@ -173,30 +209,49 @@ export function renderLinksPage({ links, origin, address }: LinksPageInput): str
 <meta property="og:image" content="${esc(origin)}/vista-previa.png">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="/logo_vaso.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/playfair-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:P;src:url(/fonts/playfair-700.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:O;src:url(/fonts/outfit-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:O;src:url(/fonts/outfit-600.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:C;src:url(/fonts/caveat-600.woff2) format("woff2");font-weight:600;font-display:swap}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;background:#f6f2ea;color:#13293d;font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:30rem;margin:0 auto;padding:2.5rem 1.25rem 2rem;text-align:center}
-.logo{display:block;width:180px;height:auto;margin:0 auto .5rem}
-.tag{margin:0 0 1.75rem;color:#4a5a6a}
-ul{list-style:none;margin:0;padding:0;display:grid;gap:.75rem}
-.b{display:flex;align-items:center;gap:.85rem;min-height:3.5rem;padding:.7rem 1rem;border:1.5px solid #13293d;border-radius:16px;background:#fffdf8;color:#13293d;text-decoration:none;text-align:left;box-shadow:0 1px 2px rgb(19 41 61/.06),0 6px 20px rgb(19 41 61/.08)}
-.b:active{transform:scale(.99)}
-.b:focus-visible{outline:3px solid #d2652d;outline-offset:2px}
-.i{flex:none;width:1.5rem;height:1.5rem;color:#d2652d}
-.t{display:flex;flex-direction:column;min-width:0}
-.l{font-weight:600}
-.n{font-size:.88rem;color:#4a5a6a}
-footer{margin-top:2rem;font-size:.85rem;color:#4a5a6a}
+body{margin:0;background:#f6f2ea;color:#13293d;font:400 16px/1.45 O,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:28rem;margin:0 auto;padding:2.75rem 1.5rem 2.5rem}
+header{text-align:center;margin-bottom:2rem}
+.logo{display:block;width:196px;height:auto;margin:0 auto}
+.k{margin:.9rem 0 0;font-size:.72rem;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#4a5a6a}
+.h{display:inline-block;margin:.6rem 0 0;font:600 1.45rem/1.1 C,"Comic Sans MS",cursive;color:#b4501c;transform:rotate(-1.5deg)}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid #cfc5b3}
+li{border-bottom:1px solid #cfc5b3}
+.r{display:grid;grid-template-columns:1fr auto;column-gap:1rem;padding:1.05rem .1rem;color:inherit;text-decoration:none}
+.l{font:700 1.3rem/1.2 P,Georgia,serif}
+.n{grid-column:1;margin-top:.2rem;font-size:.92rem;color:#4a5a6a}
+.a{grid-column:2;grid-row:1/span 2;align-self:center;font-size:1.25rem;color:#b4501c;transition:transform .15s}
+.r:active .a,.r:hover .a{transform:translateX(3px)}
+.f{margin:0 -1.5rem;padding:1.35rem 1.5rem;background:#13293d;color:#f6f2ea}
+.f .n{color:#d9d3c7}
+.f .a{color:#f0a26f}
+li:has(.f){border-bottom:0}
+ul:has(.f){border-top:0}
+a:focus-visible{outline:3px solid #d2652d;outline-offset:-3px}
+.s{margin:1.75rem 0 0;text-align:center;font-weight:600}
+.s a{color:#13293d;text-underline-offset:3px}
+footer{display:flex;gap:.85rem;align-items:center;margin-top:2.25rem;font-size:.88rem;color:#4a5a6a}
+footer img{flex:none}
 </style>
 </head>
 <body>
 <main>
-<img class="logo" src="/logo_cuadrochico.svg" alt="Cuadrochico" width="180" height="47">
-<p class="tag">Café de especialidad · Monterrey</p>
-<ul>${items}</ul>
-<footer>${esc(address)}</footer>
+<header>
+<img class="logo" src="/logo_cuadrochico.svg" alt="Cuadrochico, barra de café" width="196" height="51">
+<p class="k">Café de especialidad · Monterrey</p>
+${today ? `<p class="h">${esc(today)}</p>` : ''}
+</header>
+<ul>${list}</ul>
+${socials ? `<p class="s">${socials}</p>` : ''}
+<footer><img src="/logo_vaso.svg" alt="" width="34" height="44"><span>${esc(address)}</span></footer>
 </main>
 </body>
 </html>`;
