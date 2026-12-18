@@ -8,7 +8,7 @@ import {
   PICKUP_RULES,
   type PublicItem,
   type PublicMenu,
-  pickupPrepMinutes,
+  pickupLeadMinutes,
   selectionTotal,
 } from '@cuadrochico/core';
 
@@ -113,13 +113,15 @@ export function priceCart(lines: readonly PickupCartLine[], menu: PublicMenu): P
   });
 }
 
-/** Minutos de preparación del carrito (para pedir los horarios de hoy). */
-export function cartPrepMinutes(lines: readonly PickupCartLine[], menu: PublicMenu): number {
-  return pickupPrepMinutes(
+/** Minutos de anticipación del carrito (para pedir los horarios de hoy). El servidor lo vuelve a calcular. */
+export function cartLeadMinutes(lines: readonly PickupCartLine[], menu: PublicMenu): number {
+  const total = priceCart(lines, menu).reduce((s, l) => s + l.lineCents, 0);
+  return pickupLeadMinutes(
     lines.map((l) => ({
       qty: l.qty,
       prepMinutes: findItem(menu, l.itemId)?.prepMinutes ?? DEFAULT_PREP_MINUTES.drink,
     })),
+    total,
   );
 }
 

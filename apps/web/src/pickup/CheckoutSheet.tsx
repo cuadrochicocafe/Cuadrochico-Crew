@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, apiErrorMessage, toApiError } from '../api';
 import { mountTurnstile, TURNSTILE_SITE_KEY } from '../turnstile';
 import {
-  cartPrepMinutes,
+  cartLeadMinutes,
   cartUnits,
   type PickupCartLine,
   priceCart,
@@ -66,7 +66,7 @@ export function CheckoutSheet({ menu, lines, onLines, onClose }: Props) {
   const priced = priceCart(lines, menu);
   const total = priced.reduce((s, l) => s + l.lineCents, 0);
   const units = cartUnits(lines);
-  const prep = cartPrepMinutes(lines, menu);
+  const lead = cartLeadMinutes(lines, menu);
   const blocked = priced.some((l) => l.problem);
 
   const [slots, setSlots] = useState<Slots>({ status: 'loading' });
@@ -81,7 +81,7 @@ export function CheckoutSheet({ menu, lines, onLines, onClose }: Props) {
 
   const loadSlots = () =>
     api
-      .pickupSlots(prep)
+      .pickupSlots(lead)
       .then((data) => setSlots({ status: 'ready', data }))
       .catch((e: unknown) =>
         setSlots((s) =>
@@ -89,12 +89,12 @@ export function CheckoutSheet({ menu, lines, onLines, onClose }: Props) {
         ),
       );
 
-  // Los horarios dependen de lo que tarda el pedido y se van llenando: se vuelven a pedir cada minuto.
+  // Los horarios dependen de la anticipación que pide el pedido y se van llenando: se vuelven a pedir cada minuto.
   useEffect(() => {
     loadSlots();
     const t = setInterval(loadSlots, 60_000);
     return () => clearInterval(t);
-  }, [prep]);
+  }, [lead]);
 
   useEffect(() => {
     try {

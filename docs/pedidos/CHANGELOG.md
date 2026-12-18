@@ -4,6 +4,19 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.14.1 · tiempos del pick-up por sandwich y por tamaño
+
+**Para clientes**
+
+- La primera hora para recoger ya depende del pedido: **10 min** si es solo de barra (3 piezas incluidas, +2 min
+  por cada una de más), **20 min** si lleva sandwich (+5 min por cada sandwich de más) y **al menos 30 min** si el
+  pedido es de $500 o más. Antes era la preparación más lenta + 5 min de margen + 2 min por pieza.
+- La pestaña del navegador ya no dice «Pedidos de mayoreo» en el menú y en la página del pedido.
+
+**Para el equipo**
+
+- Un pedido grande para más tarde entra al POS con más tiempo: 40 min antes, o su anticipación + 15 min si es más.
+
 ## 1.14.0 · pedir y pagar en línea para recoger hoy (menú digital, etapa 2, apagado)
 
 **Para clientes** (cuando se prenda `PICKUP_ORDERS`)

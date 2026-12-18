@@ -31,6 +31,7 @@ import {
   type PickupStatus,
   type PublicPickupOrder,
   pickupDay,
+  pickupLeadMinutes,
   pickupLineText,
   pickupPublishAt,
   pickupSlotMessage,
@@ -369,7 +370,8 @@ export async function syncPickupOrder(
     }
     if (!PICKUP_ACTIVE.includes(r.status)) return;
     if (r.pos_published_at) return await reflectFromPos(env, r, now);
-    const due = now >= pickupPublishAt({ date: r.pickup_date, time: r.pickup_time }, settings);
+    const lead = pickupLeadMinutes(linesOf(r), r.total_cents);
+    const due = now >= pickupPublishAt({ date: r.pickup_date, time: r.pickup_time }, settings, lead);
     if (!publishNow && !due) return;
     await sendAndPublish(env, r, settings, now);
   } catch (err) {
@@ -545,12 +547,14 @@ async function uniqueCode(db: D1Database): Promise<string> {
 
 export const pickupRoutes = new Hono<AppEnv>();
 
-const SlotsQuery = z.object({ prep: z.coerce.number().int().min(0).max(120).default(5) });
+const SlotsQuery = z.object({
+  lead: z.coerce.number().int().min(0).max(180).default(PICKUP_RULES.leadMinutes),
+});
 
 pickupRoutes.get('/horarios', async (c) => {
   const enabled = pickupEnabled(c.env);
-  const prep = SlotsQuery.safeParse(c.req.query());
-  if (!enabled || !prep.success) {
+  const query = SlotsQuery.safeParse(c.req.query());
+  if (!enabled || !query.success) {
     const body: PickupSlotsResponse = { enabled, day: null, message: enabled ? null : OFF_MESSAGE };
     return c.json(body);
   }
@@ -559,7 +563,8 @@ pickupRoutes.get('/horarios', async (c) => {
   const day = pickupDay(
     now,
     settings,
-    prep.data.prep,
+    // Nunca menos que lo mínimo, aunque la página mande otra cosa (al pagar se vuelve a calcular).
+    Math.max(PICKUP_RULES.leadMinutes, query.data.lead),
     await bookingsFor(c.env.DB, localDate(now, settings.timezone), now),
   );
   const body: PickupSlotsResponse = {
@@ -619,7 +624,7 @@ pickupRoutes.post('/', async (c) => {
     input.time,
     now,
     settings,
-    cart.prepMinutes,
+    cart.leadMinutes,
     await bookingsFor(env.DB, date, now),
   );
   if (!slot.ok)
