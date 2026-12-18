@@ -20,16 +20,30 @@ export const PICKUP_RULES = {
   ordersPerBlock: 3,
   /** El último bloque para recoger es esto antes de cerrar. */
   lastPickupBeforeCloseMinutes: 30,
-  /** Margen sobre el tiempo de preparación (cobrar, mandar al POS, que la barra lo vea). */
-  bufferMinutes: 5,
-  /** Cada pieza de más suma estos minutos a la preparación. */
+  /** Lo menos que se pide de anticipación: pedido solo de barra (bebidas, pan, merch). */
+  leadMinutes: 10,
+  /** Lo menos si lleva sandwich (o algo de cocina). */
+  kitchenLeadMinutes: 20,
+  /** Un producto es de cocina si tarda esto o más (los de «Alimentos» tardan 15 si el POS no dice otra cosa). */
+  kitchenPrepMinutes: 10,
+  /** Piezas de barra que caben en el tiempo base; cada una de más suma `extraMinutesPerUnit`. */
+  includedUnits: 3,
   extraMinutesPerUnit: 2,
+  /** Cada sandwich después del primero suma estos minutos. */
+  extraMinutesPerKitchenUnit: 5,
+  /** Un pedido de este total o más pide al menos `bigOrderMinutes` de anticipación. */
+  bigOrderCents: 50_000,
+  bigOrderMinutes: 30,
   /** Piezas por pedido. Más que esto es un pedido de mayoreo. */
   maxUnits: 10,
   /** Minutos para pagar en Mercado Pago; después se libera el horario. */
   holdMinutes: 15,
-  /** Un pedido para más tarde aparece en el POS esto antes de la hora de recoger (el cron corre cada 15 min). */
+  /**
+   * Un pedido para más tarde aparece en el POS esto antes de la hora de recoger (el cron corre cada 15 min).
+   * Si el pedido pide más anticipación, aparece su anticipación más `publishMarginMinutes` antes.
+   */
   publishLeadMinutes: 40,
+  publishMarginMinutes: 15,
   /** Pedidos sin pagar a la vez por teléfono o correo. */
   maxPendingPerCustomer: 2,
 } as const;
@@ -55,11 +69,28 @@ const toMin = (hhmm: string) => {
 };
 const fromMin = (n: number) => `${pad(Math.floor(n / 60))}:${pad(n % 60)}`;
 
-/** Minutos de preparación de un pedido: lo que tarda lo más lento, más un poco por cada pieza extra. */
-export function pickupPrepMinutes(lines: readonly { prepMinutes: number; qty: number }[]): number {
-  const slowest = Math.max(0, ...lines.map((l) => l.prepMinutes));
-  const units = lines.reduce((s, l) => s + l.qty, 0);
-  return slowest + Math.max(0, units - 1) * PICKUP_RULES.extraMinutesPerUnit;
+/**
+ * Minutos de anticipación de un pedido (de ahora, o de la apertura, a la primera hora para recoger):
+ * - solo barra: 10 min, con 3 piezas incluidas y 2 min por cada pieza de más;
+ * - con sandwich: 20 min, más 5 por cada sandwich después del primero (y las piezas de barra de más, igual);
+ * - de $500 o más: al menos 30 min.
+ */
+export function pickupLeadMinutes(
+  lines: readonly { prepMinutes: number; qty: number }[],
+  totalCents: number,
+): number {
+  const r = PICKUP_RULES;
+  let kitchen = 0;
+  let bar = 0;
+  for (const l of lines) {
+    if (l.prepMinutes >= r.kitchenPrepMinutes) kitchen += l.qty;
+    else bar += l.qty;
+  }
+  const lead =
+    (kitchen ? r.kitchenLeadMinutes : r.leadMinutes) +
+    Math.max(0, kitchen - 1) * r.extraMinutesPerKitchenUnit +
+    Math.max(0, bar - r.includedUnits) * r.extraMinutesPerUnit;
+  return totalCents >= r.bigOrderCents ? Math.max(lead, r.bigOrderMinutes) : lead;
 }
 
 export type PickupDayProblem = 'closed' | 'holiday' | 'over';
@@ -95,12 +126,12 @@ function windowsFor(date: string, settings: Settings): [string, string][] {
 
 /**
  * Horarios para recoger hoy. El primero es el bloque que queda después de la apertura (o de ahora) más la
- * preparación y el margen; el último, media hora antes de cerrar. Un bloque con `ordersPerBlock` pedidos está lleno.
+ * anticipación del pedido (`pickupLeadMinutes`); el último, media hora antes de cerrar. Un bloque con `ordersPerBlock` pedidos está lleno.
  */
 export function pickupDay(
   now: Date,
   settings: Settings,
-  prepMinutes: number,
+  leadMinutes: number,
   booked: PickupBookings = {},
 ): PickupDay {
   const tz = settings.timezone;
@@ -117,11 +148,10 @@ export function pickupDay(
   if (!windows.length) return { date, opens, closes, problem: 'closed', slots: [], asap: null };
 
   const block = PICKUP_RULES.blockMinutes;
-  const ready = prepMinutes + PICKUP_RULES.bufferMinutes;
   const slots: PickupSlot[] = [];
   for (const [open, close] of windows) {
     const openAt = zonedToUtc(date, open, tz).getTime();
-    const start = Math.max(now.getTime(), openAt) + ready * 60_000;
+    const start = Math.max(now.getTime(), openAt) + leadMinutes * 60_000;
     const last = toMin(close) - PICKUP_RULES.lastPickupBeforeCloseMinutes;
     // Primer bloque en o después de `start` (se redondea hacia arriba a múltiplos de 10 desde la medianoche).
     const startMin = toMin(open) + Math.ceil((start - openAt) / 60_000);
@@ -142,10 +172,10 @@ export function resolvePickupTime(
   choice: string,
   now: Date,
   settings: Settings,
-  prepMinutes: number,
+  leadMinutes: number,
   booked: PickupBookings = {},
 ): { ok: true; time: string } | { ok: false; problem: PickupSlotProblem } {
-  const day = pickupDay(now, settings, prepMinutes, booked);
+  const day = pickupDay(now, settings, leadMinutes, booked);
   if (day.problem === 'closed' || day.problem === 'holiday') return { ok: false, problem: day.problem };
   if (choice === 'asap') return day.asap ? { ok: true, time: day.asap } : { ok: false, problem: 'over' };
   const slot = day.slots.find((s) => s.time === choice);
@@ -222,7 +252,7 @@ export interface PickupLine {
 }
 
 export type PickupCart =
-  | { ok: true; lines: PickupLine[]; totalCents: number; units: number; prepMinutes: number }
+  | { ok: true; lines: PickupLine[]; totalCents: number; units: number; leadMinutes: number }
   | { ok: false; errors: string[] };
 
 function findItem(menu: PublicMenu, itemId: string): PublicItem | null {
@@ -308,13 +338,8 @@ export function pricePickupCart(
     });
   }
   if (errors.length) return { ok: false, errors: [...new Set(errors)] };
-  return {
-    ok: true,
-    lines,
-    totalCents: lines.reduce((s, l) => s + l.lineCents, 0),
-    units,
-    prepMinutes: pickupPrepMinutes(lines),
-  };
+  const totalCents = lines.reduce((s, l) => s + l.lineCents, 0);
+  return { ok: true, lines, totalCents, units, leadMinutes: pickupLeadMinutes(lines, totalCents) };
 }
 
 /** El carrito de la web: lo mismo que se manda, con lo elegido en la ficha. */
@@ -340,11 +365,17 @@ export interface PickupPosInput {
   mpPaymentId: string;
 }
 
-/** Cuándo aparece en el POS: `publishLeadMinutes` antes de la hora de recoger (ya, si es lo antes posible). */
-export function pickupPublishAt(slot: { date: string; time: string }, settings: Settings): Date {
-  return new Date(
-    zonedToUtc(slot.date, slot.time, settings.timezone).getTime() - PICKUP_RULES.publishLeadMinutes * 60_000,
-  );
+/**
+ * Cuándo aparece en el POS: `publishLeadMinutes` antes de la hora de recoger, o más si el pedido pide más
+ * anticipación (ya, si es lo antes posible).
+ */
+export function pickupPublishAt(
+  slot: { date: string; time: string },
+  settings: Settings,
+  leadMinutes = 0,
+): Date {
+  const before = Math.max(PICKUP_RULES.publishLeadMinutes, leadMinutes + PICKUP_RULES.publishMarginMinutes);
+  return new Date(zonedToUtc(slot.date, slot.time, settings.timezone).getTime() - before * 60_000);
 }
 
 const pesos = (cents: number) => cents / 100;

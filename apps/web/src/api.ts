@@ -148,7 +148,7 @@ export const api = {
     request<OrderResponse>(`/api/orders/${enc(code)}${q({ t: token })}`),
   cancelOrder: (code: string, token: string) =>
     request<OrderResponse>(`/api/orders/${enc(code)}/cancel${q({ t: token })}`, { method: 'POST' }),
-  pickupSlots: (prep: number) => request<PickupSlotsResponse>(`/api/pickup/horarios${q({ prep })}`),
+  pickupSlots: (lead: number) => request<PickupSlotsResponse>(`/api/pickup/horarios${q({ lead })}`),
   createPickup: (body: CreatePickupRequest) =>
     request<CreatePickupResponse>('/api/pickup', { method: 'POST', body: JSON.stringify(body) }),
   /** `paymentId`: el que agrega Mercado Pago al regresar (el servidor lo confirma con Mercado Pago). */

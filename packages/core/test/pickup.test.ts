@@ -6,7 +6,7 @@ import {
   PICKUP_RULES,
   PickupInputSchema,
   pickupDay,
-  pickupPrepMinutes,
+  pickupLeadMinutes,
   pickupPublishAt,
   pickupStatusFromPos,
   pricePickupCart,
@@ -147,17 +147,23 @@ describe('readPosMenu: catálogo para pedir', () => {
 });
 
 describe('horarios de hoy', () => {
-  it('prep: lo más lento más 2 min por pieza extra', () => {
-    expect(
-      pickupPrepMinutes([
-        { prepMinutes: 5, qty: 2 },
-        { prepMinutes: 15, qty: 1 },
-      ]),
-    ).toBe(19);
+  it('anticipación: 10 min solo barra, 20 con sandwich, más por tamaño', () => {
+    const bar = (qty: number) => ({ prepMinutes: 5, qty });
+    const sandwich = (qty: number) => ({ prepMinutes: 15, qty });
+    expect(pickupLeadMinutes([bar(1)], 7000)).toBe(10);
+    expect(pickupLeadMinutes([bar(3)], 21000)).toBe(10);
+    expect(pickupLeadMinutes([bar(5)], 35000)).toBe(14); // 2 piezas de más
+    expect(pickupLeadMinutes([bar(2), sandwich(1)], 23500)).toBe(20);
+    expect(pickupLeadMinutes([bar(3), sandwich(3)], 49500)).toBe(30); // 2 sandwiches de más
+    expect(pickupLeadMinutes([bar(6)], 48000)).toBe(16);
+    expect(pickupLeadMinutes([bar(7)], 50000)).toBe(30); // $500 o más
+    expect(pickupLeadMinutes([bar(2), sandwich(6)], 70000)).toBe(45);
+    // Un producto de 10 min o más cuenta como de cocina.
+    expect(pickupLeadMinutes([{ prepMinutes: 10, qty: 1 }], 9000)).toBe(20);
   });
 
-  it('bloques de 10 min desde ahora + prep + margen hasta 30 min antes de cerrar', () => {
-    const day = pickupDay(now, defaultSettings, 5);
+  it('bloques de 10 min desde ahora + anticipación hasta 30 min antes de cerrar', () => {
+    const day = pickupDay(now, defaultSettings, 10);
     expect(day.problem).toBeUndefined();
     expect(day.slots[0]?.time).toBe('09:10');
     expect(day.slots.at(-1)?.time).toBe('20:30');
@@ -165,49 +171,52 @@ describe('horarios de hoy', () => {
   });
 
   it('redondea hacia arriba al siguiente bloque', () => {
-    const day = pickupDay(new Date('2026-12-21T15:03:00Z'), defaultSettings, 5); // 09:03 + 10 = 09:13
+    const day = pickupDay(new Date('2026-12-21T15:03:00Z'), defaultSettings, 10); // 09:03 + 10 = 09:13
     expect(day.slots[0]?.time).toBe('09:20');
   });
 
   it('antes de abrir: el primero es después de la apertura', () => {
-    const day = pickupDay(new Date('2026-12-21T12:00:00Z'), defaultSettings, 5); // 06:00
+    const day = pickupDay(new Date('2026-12-21T12:00:00Z'), defaultSettings, 10); // 06:00
     expect(day.slots[0]?.time).toBe('08:10');
   });
 
   it('un bloque con 3 pedidos está lleno y lo antes posible salta al siguiente', () => {
-    const day = pickupDay(now, defaultSettings, 5, { '09:10': PICKUP_RULES.ordersPerBlock });
+    const day = pickupDay(now, defaultSettings, 10, { '09:10': PICKUP_RULES.ordersPerBlock });
     expect(day.slots[0]).toEqual({ time: '09:10', available: false });
     expect(day.asap).toBe('09:20');
-    expect(resolvePickupTime('09:10', now, defaultSettings, 5, { '09:10': 3 })).toEqual({
+    expect(resolvePickupTime('09:10', now, defaultSettings, 10, { '09:10': 3 })).toEqual({
       ok: false,
       problem: 'slot_full',
     });
-    expect(resolvePickupTime('asap', now, defaultSettings, 5, { '09:10': 3 })).toEqual({
+    expect(resolvePickupTime('asap', now, defaultSettings, 10, { '09:10': 3 })).toEqual({
       ok: true,
       time: '09:20',
     });
   });
 
   it('ya tarde no quedan bloques; feriados y Nochebuena cerrado', () => {
-    expect(pickupDay(new Date('2026-12-22T02:45:00Z'), defaultSettings, 5).problem).toBe('over'); // 20:45
-    expect(resolvePickupTime('asap', new Date('2026-12-22T02:45:00Z'), defaultSettings, 5)).toEqual({
+    expect(pickupDay(new Date('2026-12-22T02:45:00Z'), defaultSettings, 10).problem).toBe('over'); // 20:45
+    expect(resolvePickupTime('asap', new Date('2026-12-22T02:45:00Z'), defaultSettings, 10)).toEqual({
       ok: false,
       problem: 'over',
     });
-    const xmasEve = pickupDay(new Date('2026-12-24T16:00:00Z'), defaultSettings, 5);
+    const xmasEve = pickupDay(new Date('2026-12-24T16:00:00Z'), defaultSettings, 10);
     expect(xmasEve).toMatchObject({ problem: 'holiday', holiday: 'Nochebuena', slots: [] });
   });
 
   it('una hora que no es de la lista no se acepta', () => {
-    expect(resolvePickupTime('09:15', now, defaultSettings, 5)).toEqual({
+    expect(resolvePickupTime('09:15', now, defaultSettings, 10)).toEqual({
       ok: false,
       problem: 'invalid_slot',
     });
   });
 
-  it('aparece en el POS 40 min antes de recoger', () => {
+  it('aparece en el POS 40 min antes de recoger, o más si el pedido es grande', () => {
     expect(pickupPublishAt({ date: '2026-12-21', time: '12:00' }, defaultSettings).toISOString()).toBe(
       '2026-12-21T17:20:00.000Z',
+    );
+    expect(pickupPublishAt({ date: '2026-12-21', time: '12:00' }, defaultSettings, 45).toISOString()).toBe(
+      '2026-12-21T17:00:00.000Z', // 45 + 15 = 60 min antes
     );
   });
 });
@@ -227,7 +236,7 @@ describe('carrito', () => {
     if (!cart.ok) throw new Error(cart.errors.join(' '));
     expect(cart.totalCents).toBe(2 * 7000 + 9500);
     expect(cart.units).toBe(3);
-    expect(cart.prepMinutes).toBe(15 + 4);
+    expect(cart.leadMinutes).toBe(20); // lleva sandwich
     expect(cart.lines[0]).toMatchObject({
       name: 'Latte',
       optionsLabel: 'Avena · Caliente · Vainilla',

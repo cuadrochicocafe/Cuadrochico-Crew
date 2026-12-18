@@ -31,6 +31,21 @@ export function App() {
   };
   useEffect(load, []);
 
+  // El título de la pestaña: el menú y el pick-up no son de mayoreo.
+  const title =
+    route.name === 'menu'
+      ? 'Menú · Cuadrochico'
+      : route.name === 'pickup'
+        ? 'Tu pedido · Cuadrochico'
+        : route.name === 'admin'
+          ? 'Administración · Cuadrochico'
+          : route.name === 'privacy'
+            ? 'Aviso de privacidad · Cuadrochico'
+            : 'Pedidos de mayoreo · Cuadrochico';
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+
   return (
     <>
       <a class="skip" href="#main">

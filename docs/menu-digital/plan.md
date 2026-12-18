@@ -104,10 +104,19 @@ Igual que mayoreo, pero inmediato:
 
 **Reglas** (en `packages/core/src/pickup.ts`, `PICKUP_RULES`):
 
-- Horarios de **hoy** en bloques de 10 min: el primero es ahora (o la apertura) + preparación + 5 min de margen;
+- Horarios de **hoy** en bloques de 10 min: el primero es ahora (o la apertura) + la anticipación del pedido;
   el último, 30 min antes de cerrar. Feriados y días cerrados: no hay pedidos.
-- Preparación = lo que tarda lo más lento del pedido (lo que diga el POS en «tiempo de preparación»; si no dice,
-  5 min bebidas y 15 min alimentos) + 2 min por cada pieza extra. Hasta 10 piezas por pedido (más es mayoreo).
+- **Anticipación** (lo menos entre pedir y recoger):
+
+  | Pedido | Anticipación |
+  |---|---|
+  | Solo barra (bebidas, pan, galletas, merch) | 10 min, con 3 piezas incluidas; +2 min por cada pieza de más |
+  | Con sandwich | 20 min; +5 min por cada sandwich después del primero (y +2 por pieza de barra después de 3) |
+  | De $500 o más | al menos 30 min |
+
+  Ejemplos: 2 lattes → 10 min; 5 lattes → 14; 1 sandwich y 2 bebidas → 20; 3 sandwiches y 3 bebidas → 30;
+  7 bebidas por $500 → 30. Cuenta como sandwich (cocina) lo que tarda 10 min o más: lo de «Alimentos» (15 min si
+  el POS no dice otro «tiempo de preparación»). Hasta 10 piezas por pedido (más es mayoreo).
 - **3 pedidos por bloque.** Un pedido sin pagar aparta su lugar 15 min; después se libera.
 - Pago completo con Mercado Pago, sin propina, mismos precios que la barra (los del POS).
 - Frío o caliente no viene marcado: el cliente lo elige. En el americano la leche sale «Sin leche».
@@ -115,7 +124,8 @@ Igual que mayoreo, pero inmediato:
 **Del pago al POS:** con el pago aprobado (webhook de Mercado Pago, o al volver el cliente de Mercado Pago) el
 pedido pasa a «pagado», le llega un correo con su liga y entra a PoloTab «para llevar» con la nota
 `PICK-UP WEB · pagado · PU-XXXX`, la hora y el pago como «otro» con el id de Mercado Pago. Si es lo antes posible
-se publica ya; si es para más tarde, 40 min antes (el cron corre cada 15 min). Después el POS manda: «listo para
+se publica ya; si es para más tarde, 40 min antes (o su anticipación + 15 min, si es más; el cron corre cada
+15 min). Después el POS manda: «listo para
 recoger» y «entregado» se ven en la página del cliente (y «listo» le manda un correo). Telegram solo avisa
 problemas: PoloTab falló, el total del POS no cuadra, pago tarde o anulado en el POS.
 

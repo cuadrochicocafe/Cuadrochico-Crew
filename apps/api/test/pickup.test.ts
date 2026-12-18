@@ -90,6 +90,7 @@ const posMenu = [
         id: SAND,
         name: 'Sándwich',
         taxId: TAX,
+        preparationTime: 900,
         menuItem: { menuId: MENU },
         prices: [price(110, 95)],
       },
@@ -170,15 +171,15 @@ const posWebhook = (id: string) =>
 describe('horarios de hoy', () => {
   it('apagado sin PICKUP_ORDERS = "on" (y el menú lo dice)', async () => {
     const e = testEnv({ POLOTAB_API_KEY: POLOTAB_KEY });
-    const res = (await (await call('/api/pickup/horarios?prep=5', {}, e)).json()) as PickupSlotsResponse;
+    const res = (await (await call('/api/pickup/horarios?lead=10', {}, e)).json()) as PickupSlotsResponse;
     expect(res).toMatchObject({ enabled: false, day: null });
     expect(((await (await call('/api/menu', {}, e)).json()) as PublicMenuResponse).pickup).toBe(false);
     const post = await call('/api/pickup', { method: 'POST', json: input() }, e);
     expect(post.status).toBe(409);
   });
 
-  it('encendido: bloques de 10 min desde ahora + preparación', async () => {
-    const res = (await (await call('/api/pickup/horarios?prep=5', {}, on())).json()) as PickupSlotsResponse;
+  it('encendido: bloques de 10 min desde ahora + anticipación', async () => {
+    const res = (await (await call('/api/pickup/horarios?lead=10', {}, on())).json()) as PickupSlotsResponse;
     expect(res.enabled).toBe(true);
     expect(res.day?.asap).toBe('10:10');
     expect(res.day?.slots.at(-1)?.time).toBe('20:30');
@@ -201,7 +202,7 @@ describe('POST /api/pickup', () => {
     expect(pref.back_urls.success).toBe(
       `https://pedidos.test/pickup/${created.code}?t=${created.accessToken}`,
     );
-    // 5 min (lo que dice el POS) + 2 por la pieza extra + 5 de margen → 10:12 → 10:20.
+    // Lleva sandwich (15 min en el POS): 20 min de anticipación → 10:20.
     expect((await row(created.code))?.pickup_time).toBe('10:20');
     const order = await status(created.code, created.accessToken);
     expect(order).toMatchObject({
