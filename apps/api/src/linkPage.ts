@@ -13,6 +13,7 @@ import {
   localDate,
   type PublicLink,
   renderLinksPage,
+  todayHoursText,
 } from '@cuadrochico/core';
 import { type Context, Hono } from 'hono';
 import { type AppEnv, type Env, settingsFor } from './env';
@@ -60,11 +61,16 @@ export async function linksPage(c: C): Promise<Response> {
       { id: 'mayoreo', label: 'Pedidos de mayoreo', note: '', url: '/' },
     ];
   }
-  const html = renderLinksPage({ links, origin, address: settings.fulfillment.pickup.address });
+  const html = renderLinksPage({
+    links,
+    origin,
+    address: settings.fulfillment.pickup.address,
+    today: todayHoursText(new Date(), settings),
+  });
   return c.html(html, 200, {
     ...securityHeaders,
     'content-security-policy':
-      "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      "default-src 'none'; img-src 'self'; font-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
     // Sin caché: un cambio del admin se ve al recargar (la página es una sola consulta chica).
     'cache-control': 'no-cache',
   });
