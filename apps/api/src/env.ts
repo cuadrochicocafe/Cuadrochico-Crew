@@ -16,6 +16,8 @@ export interface Env {
   TRANSFER_CLABE?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
+  /** Chat de dueños y gerentes para el resumen semanal de números (ventas y margen no van al del equipo). */
+  TELEGRAM_OWNERS_CHAT_ID?: string;
   /**
    * Correos al cliente. Con los tres GMAIL_* se mandan desde la cuenta de Gmail que dio el permiso (gratis,
    * mientras no haya dominio); si no, con Resend (RESEND_API_KEY + MAIL_FROM de un dominio verificado).

@@ -22,6 +22,7 @@ import { ApiRequestError, adminApi, apiErrorMessage, staffApi, toApiError } from
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { formatInstant, formatLocalDate, plural } from '../lib';
 import { LinksPanel } from './LinksPanel';
+import { MarginPanel } from './MarginPanel';
 import { PickupPanel } from './PickupPanel';
 import { SalesPanel } from './SalesPanel';
 import {
@@ -150,6 +151,7 @@ export function AdminPage({ settings, highlight = null }: { settings: Settings; 
       />
       <PickupPanel token={session.token} manager={session.role === 'manager'} />
       {session.role === 'manager' && <SalesPanel token={session.token} />}
+      {session.role === 'manager' && <MarginPanel token={session.token} />}
       {session.role === 'manager' && <LinksPanel token={session.token} />}
       {session.role === 'manager' && <ConfigPanel token={session.token} />}
     </div>
@@ -269,6 +271,14 @@ export function ConfigPanel({ token }: { token: string }) {
       </button>
       <button type="button" class="s-btn sec" disabled={busy} onClick={() => void test({ channel: 'menu' })}>
         Revisar menú digital
+      </button>
+      <button
+        type="button"
+        class="s-btn sec"
+        disabled={busy}
+        onClick={() => void test({ channel: 'numeros' })}
+      >
+        Ver los números de la semana
       </button>
       {result && (
         <p class={result.ok ? 's-ok' : 'error'} role="status" style={{ whiteSpace: 'pre-wrap' }}>

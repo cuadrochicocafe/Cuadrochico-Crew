@@ -213,6 +213,7 @@ function Dashboard({ d }: { d: SalesDashboard }) {
         {d.withLines < d.totals.tickets &&
           `${d.totals.tickets - d.withLines} tickets todavía sin productos leídos. `}
         {d.firstDay ? `Hay ventas guardadas desde el ${longDate(d.firstDay)}.` : ''}
+        {!d.historyDone && ' Las ventas anteriores del POS se siguen cargando poco a poco.'}
       </p>
     </>
   );

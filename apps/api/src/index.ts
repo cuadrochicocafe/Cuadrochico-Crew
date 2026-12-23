@@ -8,8 +8,8 @@ import { syncPickupOrders } from './pickup';
 import { syncPolotabPrices } from './polotab';
 import { syncPolotabOrders } from './polotabOrders';
 import { syncPolotabPauses } from './polotabPauses';
-import { syncPosSales } from './posSales';
-import { DAILY_SUMMARY_CRON, sendDailySummary } from './summary';
+import { POS_HISTORY_CRON, syncPosHistory, syncPosSales } from './posSales';
+import { DAILY_SUMMARY_CRON, sendDailySummary, sendWeeklyNumbers } from './summary';
 import { sendTeamReminder, TEAM_REMINDER_CRON } from './teamAlerts';
 
 export default {
@@ -23,6 +23,26 @@ export default {
             console.error('resumen', err);
             await alertError(env, 'resumen diario', err);
           },
+        ),
+      );
+      // Los lunes, los números de la semana al chat de dueños (aparte: si falla, el resumen diario ya salió).
+      ctx.waitUntil(
+        sendWeeklyNumbers(env).then(
+          () => undefined,
+          async (err) => {
+            console.error('números de la semana', err);
+            await alertError(env, 'resumen semanal de números', err);
+          },
+        ),
+      );
+      return;
+    }
+    // Histórico de ventas del POS, hacia atrás y por partes, hasta terminar (luego no hace nada).
+    if (controller.cron === POS_HISTORY_CRON) {
+      ctx.waitUntil(
+        syncPosHistory(env).then(
+          () => undefined,
+          (err) => console.error('histórico del POS', err),
         ),
       );
       return;

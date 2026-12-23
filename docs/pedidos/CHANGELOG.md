@@ -4,6 +4,28 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.18.0 · números: margen por producto, matriz del menú, histórico y resumen semanal
+
+**Para gerentes (admin)**
+
+- **«Margen por producto»** (7, 28 o 90 días): margen bruto, venta sin IVA, costo y qué parte de la venta tiene
+  costo. El costo de cada receta se calcula en el servidor igual que la Calculadora de la app del equipo (insumos
+  con sus unidades, preparados en cascada, envase para llevar y costo fijo; precios de la app primero y luego los
+  del catálogo). La venta del POS trae IVA: el margen se calcula sin él.
+- Cada producto del POS se liga solo con la receta del mismo nombre. Lo que no se liga sale en **«Sin receta»**
+  para elegirla, o marcar «No lleva receta» (merch, bolsas de grano). Las **opciones** (shot extra, jarabe) pueden
+  ligarse a una receta y suman sus insumos.
+- **Matriz del menú:** estrellas, caballos, rompecabezas y perros (popularidad × margen), con qué hacer con cada uno.
+- Avisa qué recetas tienen ingredientes sin precio (su costo sale bajo).
+- **Histórico:** un cron propio (6 veces por hora) carga hacia atrás las ventas anteriores del POS, 25 por vuelta,
+  hasta poco más de un año. El tablero de ventas dice si sigue cargando.
+- **Números de la semana por Telegram:** los lunes a las 7:31, al chat de dueños y gerentes
+  (`TELEGRAM_OWNERS_CHAT_ID`, nunca al del equipo): ventas contra la semana anterior, ticket, margen, lo más y lo
+  menos vendido y hasta 3 ideas. Se puede ver antes en Configuración › «Ver los números de la semana».
+
+Pendiente: cambiar un ingrediente por opción (leche de avena en lugar de entera), historial de precios (hoy se
+costea con los precios actuales) y merma con los conteos (etapa 3).
+
 ## 1.17.0 · página de enlaces: diseño propio y tarjeta de lealtad
 
 - Diseño nuevo, como una carta de café impresa y no como botones de plantilla: nombres grandes con la tipografía
