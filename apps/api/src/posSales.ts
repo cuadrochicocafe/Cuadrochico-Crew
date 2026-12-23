@@ -115,6 +115,80 @@ export async function syncPosSales(env: Env, now = new Date()): Promise<number> 
   return saved;
 }
 
+// ---------- Histórico: ventas anteriores a la primera guardada
+
+/** Su propio cron (fuera del de cada 15 min, que ya usa muchas llamadas): 6 vueltas por hora. */
+export const POS_HISTORY_CRON = '3,13,23,33,43,53 * * * *';
+/** Pedidos por vuelta: 1 llamada para la lista y 1 por pedido (Cloudflare gratis permite 50 por vuelta). */
+const HISTORY_PER_RUN = 25;
+/** Hasta dónde: poco más de un año, para comparar contra el año pasado. */
+const HISTORY_DAYS = 400;
+
+/**
+ * Pide a PoloTab los pedidos anteriores al más viejo guardado (la lista viene del más nuevo al más viejo y se
+ * pagina con `created_before`) y guarda los que falten. Termina al llegar al principio o a `HISTORY_DAYS`.
+ */
+export async function syncPosHistory(env: Env, now = new Date()): Promise<number> {
+  if (!polotabEnabled(env)) return 0;
+  const state = await env.DB.prepare('SELECT done_at FROM pos_history WHERE id = 1').first<{
+    done_at: string | null;
+  }>();
+  if (state?.done_at) return 0;
+  const oldest = await env.DB.prepare('SELECT id FROM pos_sales ORDER BY created_at ASC LIMIT 1').first<{
+    id: string;
+  }>();
+  // Sin ventas todavía: primero las guarda el cron de cada 15 min (así hay desde dónde ir hacia atrás).
+  if (!oldest) return 0;
+  const at = now.toISOString();
+  const cutoff = new Date(now.getTime() - HISTORY_DAYS * 86_400_000).toISOString();
+  const mark = (done: boolean, saved: number, error: string) =>
+    env.DB.prepare(
+      `INSERT INTO pos_history (id, done_at, checked_at, saved, error) VALUES (1, ?1, ?2, ?3, ?4)
+       ON CONFLICT (id) DO UPDATE SET done_at = ?1, checked_at = ?2, saved = saved + ?3, error = ?4`,
+    )
+      .bind(done ? at : null, at, saved, error)
+      .run();
+  let list: ReturnType<typeof posSaleList>;
+  try {
+    list = posSaleList(
+      await polotabRequest(
+        env,
+        `orders/v1/orders?limit=${HISTORY_PER_RUN}&created_before=${oldest.id}`,
+        {},
+        now.getTime(),
+      ),
+      at,
+    );
+  } catch (err) {
+    await mark(false, 0, err instanceof Error ? err.message.slice(0, 300) : 'error');
+    return 0;
+  }
+  const wanted = list.filter((o) => o.createdAt >= cutoff);
+  if (!wanted.length) {
+    await mark(true, 0, '');
+    return 0;
+  }
+  const { results } = await env.DB.prepare(
+    `SELECT id FROM pos_sales WHERE id IN (${wanted.map(() => '?').join(',')})`,
+  )
+    .bind(...wanted.map((o) => o.id))
+    .all<{ id: string }>();
+  const have = new Set(results.map((r) => r.id));
+  let saved = 0;
+  for (const o of wanted)
+    if (!have.has(o.id) && (await savePosSale(env, o.id, now).catch(() => false))) saved++;
+  await mark(wanted.length < list.length, saved, '');
+  return saved;
+}
+
+/** Para el tablero: si la carga del histórico ya terminó. */
+export async function posHistoryDone(db: D1Database): Promise<boolean> {
+  const r = await db
+    .prepare('SELECT done_at FROM pos_history WHERE id = 1')
+    .first<{ done_at: string | null }>();
+  return !!r?.done_at;
+}
+
 interface SaleRow {
   id: string;
   created_at: string;
@@ -177,14 +251,25 @@ function offsetMinutes(at: Date, timeZone: string): number {
  * Ventas completadas de los últimos `days` días locales (hoy incluido): totales contra el periodo anterior, por
  * día, mapa de calor por día de la semana y hora, productos, opciones y formas de pago. Todo se suma en D1.
  */
-export async function salesDashboard(env: Env, days: number, now = new Date()): Promise<SalesDashboard> {
+/** Los últimos `days` días locales (hoy incluido) en UTC, el periodo anterior y el desfase para SQLite. */
+export function salesPeriod(env: Env, days: number, now = new Date()) {
   const tz = settingsFor(env).timezone;
   const off = offsetMinutes(now, tz);
-  const mod = `${off >= 0 ? '+' : ''}${off} minutes`;
   const today = localDate(now, tz);
   const from = addDays(today, -(days - 1));
   const utc = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) - off * 60_000).toISOString();
-  const [start, end, prevStart] = [utc(from), utc(addDays(today, 1)), utc(addDays(from, -days))];
+  return {
+    mod: `${off >= 0 ? '+' : ''}${off} minutes`,
+    from,
+    today,
+    start: utc(from),
+    end: utc(addDays(today, 1)),
+    prevStart: utc(addDays(from, -days)),
+  };
+}
+
+export async function salesDashboard(env: Env, days: number, now = new Date()): Promise<SalesDashboard> {
+  const { mod, from, today, start, end, prevStart } = salesPeriod(env, days, now);
   const db = env.DB;
   const DONE = "status = 'completed' AND created_at >= ?2 AND created_at < ?3";
 
@@ -265,5 +350,6 @@ export async function salesDashboard(env: Env, days: number, now = new Date()): 
     pay: (pay?.results ?? []).map((r) => ({ method: String(r.p), cents: n(r.c), tickets: n(r.n) })),
     withLines: n(row(totals).l),
     firstDay: (row(first).d as string | null) ?? null,
+    historyDone: await posHistoryDone(db),
   };
 }

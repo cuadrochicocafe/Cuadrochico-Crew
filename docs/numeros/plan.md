@@ -1,6 +1,6 @@
 # Números de Cuadrochico (dashboard interno) · plan
 
-Estado: **plan** (dic. 2026). Nada construido todavía.
+Estado: **etapas 1 y 2 construidas** (1.13.0 y 1.18.0, dic. 2026); resumen semanal listo. Falta la etapa 3 (merma).
 
 ## 1. En corto
 
@@ -81,6 +81,13 @@ concretas («el Cold Brew Tonic es caballo: +$5 sube el margen del mes ~$X»).
 - **1.13.0 · etapa 1 (ventas) en `/admin`:** totales contra el periodo anterior, por día, mapa de calor día × hora,
   lo más vendido, opciones y formas de pago. Siguiente: confirmar con ventas reales que los productos y nombres se
   lean bien, cargar el histórico, y la etapa 2 (equivalencias POS ↔ receta y margen).
+- **1.18.0 · etapa 2 (margen) en `/admin` › «Margen por producto»:** costo por receta en el servidor (mismas cuentas
+  que la Calculadora, `core/src/margins.ts`), ligas POS ↔ receta automáticas por nombre y a mano (tabla
+  `pos_recipe_links`; también opciones que suman insumos), margen sin IVA por producto, matriz del menú y recetas
+  con ingredientes sin precio. **Histórico** con su propio cron (`pos_history`, 25 pedidos por vuelta, hasta 400
+  días). **Resumen semanal** los lunes al chat de dueños (`TELEGRAM_OWNERS_CHAT_ID`) con 3 ideas de la matriz.
+  Falta: sustituir ingredientes por opción (leche vegetal), historial de precios (hoy: precios actuales),
+  comisiones por forma de pago, simulador de precios, avisos de subida de precio y la etapa 3 (merma).
 
 ## 5. Etapas
 

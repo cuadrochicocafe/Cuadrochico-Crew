@@ -59,6 +59,7 @@ import {
 import { type AppEnv, type Env, settingsFor } from './env';
 import { adminLinkRoutes, LINKS_HOSTS, linkRoutes, linksPage } from './linkPage';
 import { sendMail } from './mail';
+import { marginDashboard, saveMarginLink } from './margins';
 import { createPreference, feeCents, getPayment, toCents, verifySignature } from './mercadopago';
 import { orderAccessToken, orderUrl } from './orderLink';
 import {
@@ -92,9 +93,9 @@ import { posPaymentsReport, salesDashboard, savePosSale } from './posSales';
 import { publicMenuNow, refreshLiveMenu, refreshPublicMenu } from './publicMenu';
 import { newOrderCode, safeEqual, sha256Hex } from './security';
 import { actorFor, login, publicStaff } from './staff';
-import { dailySummaryText } from './summary';
+import { dailySummaryText, weeklyNumbers } from './summary';
 import { TEAM_APP_ORIGIN, team } from './team';
-import { notifyTeam } from './telegram';
+import { notifyOwners, notifyTeam } from './telegram';
 import { verifyTurnstile } from './turnstile';
 
 type C = Context<AppEnv>;
@@ -782,6 +783,31 @@ app.get('/api/admin/ventas', async (c) => {
   return c.json(await salesDashboard(c.env, days));
 });
 
+// Margen de lo vendido con el costo de las recetas (gerentes).
+app.get('/api/admin/margen', async (c) => {
+  const denied = managerOnly(c);
+  if (denied) return denied;
+  const days = Number(c.req.query('days') ?? 28);
+  if (![7, 28, 90].includes(days))
+    return fail(c, 400, { error: 'validation', issues: [{ path: 'days', message: 'Usa 7, 28 o 90.' }] });
+  return c.json(await marginDashboard(c.env, days));
+});
+
+const MarginLinkSchema = z.object({
+  itemId: z.string().min(1).max(80),
+  kind: z.enum(['item', 'mod']),
+  recipeKey: z.string().max(140).nullable(),
+});
+
+app.put('/api/admin/margen/liga', async (c) => {
+  const denied = managerOnly(c);
+  if (denied) return denied;
+  const parsed = MarginLinkSchema.safeParse(await c.req.json().catch(() => undefined));
+  if (!parsed.success) return fail(c, 400, { error: 'validation', issues: zodIssues(parsed.error) });
+  await saveMarginLink(c.env.DB, parsed.data, c.get('actor').name);
+  return c.json({ ok: true });
+});
+
 app.get('/api/admin/estado', async (c) => {
   const denied = managerOnly(c);
   if (denied) return denied;
@@ -793,6 +819,7 @@ const AdminTestSchema = z.discriminatedUnion('channel', [
   z.object({ channel: z.literal('telegram'), samples: z.boolean().optional() }),
   z.object({ channel: z.literal('polotab') }),
   z.object({ channel: z.literal('menu') }),
+  z.object({ channel: z.literal('numeros') }),
   z.object({ channel: z.literal('email'), to: z.email('correo no válido') }),
 ]);
 
@@ -813,6 +840,23 @@ app.post('/api/admin/estado/prueba', async (c) => {
         detail: `PoloTab respondió con error: ${err instanceof Error ? err.message : String(err)}`,
       };
     }
+  } else if (parsed.data.channel === 'numeros') {
+    // Muestra el resumen de los lunes con la última semana completa y lo manda al chat de dueños (si está).
+    const text = await weeklyNumbers(c.env);
+    const sent = await notifyOwners(
+      c.env,
+      `🧪 Así sale el resumen de los lunes (pedido por ${who})\n\n${text}`,
+    );
+    body = {
+      ok: true,
+      detail: `${text}\n\n${
+        sent
+          ? 'También se mandó al chat de dueños en Telegram.'
+          : c.env.TELEGRAM_OWNERS_CHAT_ID
+            ? '⚠️ No se pudo mandar al chat de dueños: revisa que el bot esté en ese grupo.'
+            : 'No se mandó a Telegram: falta TELEGRAM_OWNERS_CHAT_ID (el chat de dueños y gerentes).'
+      }`,
+    };
   } else if (parsed.data.channel === 'polotab') {
     try {
       body = { ok: true, detail: await posPaymentsReport(c.env) };

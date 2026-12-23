@@ -3,6 +3,7 @@
  * actualiza ambos lados en el mismo commit.
  */
 import type { CancelProblem } from './cancellation';
+import type { MarginReport } from './margins';
 import type { CartLine, PickupDay, PickupInputRaw, PickupSlotProblem, PickupStatus } from './pickup';
 import type { Quote } from './pricing';
 import type { ProofProblem } from './proof';
@@ -61,6 +62,25 @@ export interface SalesDashboard {
   withLines: number;
   /** Primer día con ventas guardadas. */
   firstDay: string | null;
+  /** Ya se cargaron las ventas anteriores del POS (si no, se siguen cargando poco a poco). */
+  historyDone: boolean;
+}
+
+/** `GET /api/admin/margen?days=7|28|90`: margen de lo vendido con el costo de las recetas de la app del equipo. */
+export interface MarginDashboard extends MarginReport {
+  from: string;
+  to: string;
+  days: number;
+  /** Recetas que se pueden ligar a un producto u opción, con su costo por pieza (centavos) e ingredientes sin precio. */
+  recipes: { key: string; name: string; cents: number; ingredientsCents: number; missing: string[] }[];
+}
+
+/** `PUT /api/admin/margen/liga`: liga un producto u opción del POS a una receta. `recipeKey` `''` = «no lleva
+ * receta»; `null` quita la liga hecha a mano (vuelve a ligarse sola por nombre). */
+export interface MarginLinkRequest {
+  itemId: string;
+  kind: 'item' | 'mod';
+  recipeKey: string | null;
 }
 
 /** `GET /api/menu`: el menú digital para clientes; `menu` es null si todavía no se ha leído de PoloTab. */
@@ -320,6 +340,7 @@ export type AdminTestRequest =
   | { channel: 'telegram'; samples?: boolean }
   | { channel: 'polotab' }
   | { channel: 'menu' }
+  | { channel: 'numeros' }
   | { channel: 'email'; to: string };
 export interface AdminTestResponse {
   ok: boolean;

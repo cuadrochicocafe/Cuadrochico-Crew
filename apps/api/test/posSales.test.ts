@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:test';
 import type { AdminTestResponse, StaffLoginResponse } from '@cuadrochico/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { savePosSale, syncPosSales } from '../src/posSales';
+import { savePosSale, syncPosHistory, syncPosSales } from '../src/posSales';
 import { call, mockOutbound, type Outbound, POLOTAB_KEY, type PosOrderMock, STAFF, testEnv } from './helpers';
 
 let out: Outbound;
@@ -96,5 +96,62 @@ describe('ventas del POS', () => {
     expect(detail).toContain('Ventas del POS guardadas: 2');
     expect(detail).toContain('$5.00');
     expect(detail).not.toContain('$80.00');
+  });
+});
+
+describe('histórico de ventas del POS', () => {
+  const hist = async () =>
+    env.DB.prepare('SELECT done_at, saved FROM pos_history WHERE id = 1').first<{
+      done_at: string | null;
+      saved: number;
+    }>();
+
+  beforeEach(async () => {
+    await env.DB.prepare('DELETE FROM pos_history').run();
+  });
+
+  it('va hacia atrás desde la venta más vieja guardada, por partes, y termina al llegar al principio', async () => {
+    const now = new Date('2026-12-18T20:00:00.000Z');
+    for (let n = 1; n <= 9; n++) out.polotab.orders.set(uuid(n), posOrder(n, 'completed', 10 * n));
+    // Ya estaba guardada la última (la 9); las 8 anteriores faltan.
+    await savePosSale(on(), uuid(9), now);
+    // Sin la llave de PoloTab no hace nada.
+    expect(await syncPosHistory(testEnv(), now)).toBe(0);
+
+    expect(await syncPosHistory(on(), now)).toBe(8);
+    expect((await rows()).map((r) => r.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9].map(uuid));
+    expect(await hist()).toMatchObject({ done_at: null, saved: 8 });
+
+    // Ya no hay nada antes de la primera: termina y no vuelve a llamar a PoloTab.
+    expect(await syncPosHistory(on(), now)).toBe(0);
+    expect((await hist())?.done_at).toBe(now.toISOString());
+    const calls = out.polotab.orderCalls.length;
+    expect(await syncPosHistory(on(), now)).toBe(0);
+    expect(out.polotab.orderCalls.length).toBe(calls);
+  });
+
+  it('no pasa de poco más de un año atrás', async () => {
+    const now = new Date('2028-03-01T20:00:00.000Z');
+    out.polotab.orders.set(uuid(1), posOrder(1, 'completed', 10));
+    out.polotab.orders.set(uuid(2), posOrder(2, 'completed', 20));
+    out.polotab.orders.set(uuid(3), {
+      ...posOrder(3, 'completed', 30),
+      createdAt: '2028-02-29T10:00:00.000Z',
+    });
+    await savePosSale(on(), uuid(3), now);
+    expect(await syncPosHistory(on(), now)).toBe(0);
+    expect(await rows()).toHaveLength(1);
+    expect((await hist())?.done_at).toBe(now.toISOString());
+  });
+
+  it('si PoloTab falla, lo anota y sigue en la siguiente vuelta', async () => {
+    out.polotab.orders.set(uuid(1), posOrder(1, 'completed', 10));
+    out.polotab.orders.set(uuid(2), posOrder(2, 'completed', 20));
+    await savePosSale(on(), uuid(2));
+    out.polotab.orderStatus = 503;
+    expect(await syncPosHistory(on())).toBe(0);
+    expect(await hist()).toMatchObject({ done_at: null, saved: 0 });
+    out.polotab.orderStatus = 200;
+    expect(await syncPosHistory(on())).toBe(1);
   });
 });
