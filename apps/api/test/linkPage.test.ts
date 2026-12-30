@@ -1,7 +1,7 @@
 import { env } from 'cloudflare:test';
 import type { AdminLinksResponse } from '@cuadrochico/core';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { admin, call, callUrl, STAFF } from './helpers';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { admin, call, callUrl, STAFF, testEnv } from './helpers';
 
 const BROWSER =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Instagram';
@@ -10,6 +10,8 @@ beforeEach(async () => {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM link_clicks'),
     env.DB.prepare('DELETE FROM links'),
+    env.DB.prepare('DELETE FROM pos_menu'),
+    env.DB.prepare('DELETE FROM polotab_pauses'),
     env.DB.prepare(
       `INSERT INTO links (id, label, note, url, position, visible, updated_at) VALUES
        ('menu', 'Menú y pedidos para recoger', 'Pide en línea', 'https://pedidos.cuadrochicocafe.com/menu', 1, 1, 'x'),
@@ -28,8 +30,8 @@ describe('página de enlaces', () => {
     expect(res.headers.get('content-type')).toContain('text/html');
     expect(res.headers.get('content-security-policy')).toContain("default-src 'none'");
     const html = await res.text();
-    expect(html.indexOf('Menú y pedidos para recoger')).toBeLessThan(html.indexOf('Instagram'));
-    expect(html).toContain('href="/ir/menu"');
+    expect(html).toContain('<a class="cta" href="/ir/menu">Pedir para recoger</a>');
+    expect(html).toContain('<a href="/ir/instagram">Instagram</a>');
     expect(html).not.toContain('Escondido');
     expect(html).toContain('og:url" content="https://cuadrochicocafe.com/"');
   });
@@ -103,7 +105,8 @@ describe('admin de enlaces', () => {
     expect(body.links.find((l) => l.id === 'menu')?.clicksTotal).toBe(1);
     const html = await (await callUrl('https://cuadrochicocafe.com/')).text();
     expect(html).not.toContain('Instagram');
-    expect(html.indexOf('Tarjeta de lealtad')).toBeLessThan(html.indexOf('>Menú<'));
+    expect(html).toContain('<a href="/ir/tarjeta-de-lealtad">Tarjeta de lealtad</a>');
+    expect(html).toContain('<a class="cta" href="/ir/menu">');
   });
 
   it('no acepta ligas raras', async () => {
@@ -112,5 +115,108 @@ describe('admin de enlaces', () => {
       json: { links: [{ label: 'Malo', url: 'javascript:alert(1)' }] },
     });
     expect(res.status).toBe(400);
+  });
+});
+
+const drink = (id: string, name: string, priceCents: number) => ({
+  id,
+  name,
+  priceCents,
+  fromPrice: false,
+  available: true,
+  groups: [],
+});
+const saveMenu = (menuJson: string) =>
+  env.DB.prepare("INSERT INTO pos_menu (id, menu_json, saved_at) VALUES (1, ?, '2026-12-21T15:00:00Z')")
+    .bind(menuJson)
+    .run();
+
+describe('home: temporada del menú en vivo', () => {
+  it('con sección de temporada salen sus bebidas con precio', async () => {
+    await saveMenu(
+      JSON.stringify({
+        menuAt: '2026-12-21T15:00:00Z',
+        sections: [
+          { id: 's1', name: 'Calientes', items: [drink('i1', 'Latte', 6000)] },
+          {
+            id: 's2',
+            name: 'Temporada',
+            items: [drink('i2', 'Matcha jamaica', 8500), drink('i3', 'Ponche frío', 7500)],
+          },
+        ],
+      }),
+    );
+    const html = await (await callUrl('https://cuadrochicocafe.com/')).text();
+    expect(html).toContain('De temporada');
+    expect(html).toContain('<span>Matcha jamaica</span><span class="pr">$85</span>');
+    expect(html).toContain('<span>Ponche frío</span><span class="pr">$75</span>');
+    expect(html).not.toContain('Latte');
+  });
+
+  it('sin sección de temporada o sin menú guardado, no sale la parte', async () => {
+    expect(await (await callUrl('https://cuadrochicocafe.com/')).text()).not.toContain('De temporada');
+    await saveMenu(
+      JSON.stringify({
+        menuAt: 'x',
+        sections: [{ id: 's1', name: 'Frías', items: [drink('i1', 'Cold brew', 6500)] }],
+      }),
+    );
+    const html = await (await callUrl('https://cuadrochicocafe.com/')).text();
+    expect(html).not.toContain('De temporada');
+    expect(html).toContain('Pedir para recoger');
+  });
+
+  it('si el menú guardado está roto, la home sale igual sin esa parte', async () => {
+    await saveMenu('esto no es json');
+    const res = await callUrl('https://cuadrochicocafe.com/');
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).not.toContain('De temporada');
+    expect(html).toContain('<a class="cta" href="/ir/menu">');
+  });
+});
+
+describe('home: estado de hoy', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+  const at = async (iso: string) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(iso));
+    return (await callUrl('https://cuadrochicocafe.com/')).text();
+  };
+
+  it('abierto, cerrado y feriado', async () => {
+    expect(await at('2026-12-21T16:00:00Z')).toContain('<p class="st on">Abierto hasta las 21:00</p>');
+    expect(await at('2026-12-22T03:30:00Z')).toContain('<p class="st">Ya cerramos por hoy</p>');
+    expect(await at('2026-12-24T16:00:00Z')).toContain('<p class="st">Hoy cerramos por Nochebuena</p>');
+  });
+});
+
+describe('home: base de datos caída', () => {
+  const broken = {
+    prepare() {
+      throw new Error('D1 no responde');
+    },
+    batch() {
+      throw new Error('D1 no responde');
+    },
+  } as unknown as D1Database;
+
+  it('sale la versión mínima con ligas directas, nunca en blanco', async () => {
+    const res = await callUrl('https://cuadrochicocafe.com/', {}, testEnv({ DB: broken }));
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('<a class="cta" href="https://pedidos.test/menu">Pedir para recoger</a>');
+    expect(html).toContain('<a class="btn" href="https://pedidos.test/">Cotizar mayoreo</a>');
+    expect(html).toContain('Ven a la barra');
+    expect(html).not.toContain('/ir/');
+    expect(html).not.toContain('De temporada');
+  });
+
+  it('/ir/ID sin base de datos regresa a la home en vez de fallar', async () => {
+    const res = await callUrl('https://cuadrochicocafe.com/ir/menu', {}, testEnv({ DB: broken }));
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe('/enlaces');
   });
 });

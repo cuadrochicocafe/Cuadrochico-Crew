@@ -24,3 +24,10 @@
 /pedido/*
   X-Robots-Tag: noindex, nofollow
   X-Frame-Options: DENY
+
+# Fotos y fuentes de la home (cuadrochicocafe.com): nombre fijo, se guardan una semana. Si cambia una foto,
+# cambia su nombre.
+/home/*
+  Cache-Control: public, max-age=604800
+/fonts/*
+  Cache-Control: public, max-age=604800

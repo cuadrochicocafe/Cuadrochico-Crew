@@ -4,6 +4,25 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.19.0 · cuadrochicocafe.com es la home de Cuadrochico
+
+- La página de enlaces ahora es la **home**, con diseño propio («la barra azul»): el logo de borde a borde sobre
+  el azul de la barra, el estado de hoy (abierto, cerrado o feriado; cuando está abierto se ve «encendido» como
+  el rótulo), el botón naranja **«Pedir para recoger»** (a /menu) y la foto de las latas sobre la barra.
+- **Lo que nos distingue:** «Las bebidas frías te las sellamos en lata, aquí en la barra».
+- **De temporada:** las bebidas de la sección del POS que se llama «temporada», con precio, del menú en vivo (lo
+  agotado dice «Se acabó por hoy»). Si no hay esa sección o el menú falla, la parte no sale.
+- **Para tu evento:** el mínimo de bebidas y los descuentos de mayoreo se leen de la configuración (hoy 6+, 12+ y
+  24+), con botón a mayoreo.
+- **Ven a la barra:** dirección, horario de la semana, cómo llegar, tarjeta de lealtad, los demás enlaces del admin
+  e Instagram y TikTok.
+- Los enlaces se siguen editando en `/admin` → «Página de enlaces» y cada clic sigue pasando por `/ir/ID` con su
+  conteo (mismos ids). El menú, mayoreo, cómo llegar, lealtad y redes tienen su lugar fijo; los demás salen en
+  «Ven a la barra». Si esconden el menú o mayoreo, los botones siguen con liga directa (sin conteo).
+- Si falla la base de datos, la home sale igual con ligas directas (y `/ir/ID` regresa a la home en vez de fallar).
+- Vista previa al compartir con foto (1200 × 630) y datos estructurados de cafetería (dirección, horario, redes).
+- Fotos optimizadas en `/home/` (WebP, 14 a 45 KB) y solo dos pesos de la letra Outfit; sin JavaScript.
+
 ## 1.18.0 · números: margen por producto, matriz del menú, histórico y resumen semanal
 
 **Para gerentes (admin)**
