@@ -1,5 +1,5 @@
 /**
- * Página de enlaces: cuadrochicocafe.com (y /enlaces en cualquier dirección de la app). La lista vive en D1 y la
+ * Home de cuadrochicocafe.com (y /enlaces en cualquier dirección de la app). La lista vive en D1 y la
  * edita un gerente en el admin; /ir/ID cuenta el clic y redirige. Reglas y HTML en core/linkPage.ts.
  */
 import {
@@ -11,12 +11,14 @@ import {
   isBotAgent,
   LinksUpdateSchema,
   localDate,
+  type PublicItem,
   type PublicLink,
-  renderLinksPage,
-  todayHoursText,
+  renderHomePage,
+  seasonDrinks,
 } from '@cuadrochico/core';
 import { type Context, Hono } from 'hono';
 import { type AppEnv, type Env, settingsFor } from './env';
+import { publicMenuNow } from './publicMenu';
 
 type C = Context<AppEnv>;
 
@@ -47,31 +49,54 @@ const securityHeaders = {
   'x-frame-options': 'DENY',
 };
 
-/** La página. Si la base de datos falla, una versión mínima con lo esencial (nunca en blanco). */
+/**
+ * La home. Si la base de datos falla, sale igual con lo esencial y ligas directas (nunca en blanco); si el menú
+ * en vivo falla o no tiene sección de temporada, esa parte no sale.
+ */
 export async function linksPage(c: C): Promise<Response> {
   const settings = settingsFor(c.env);
   const origin = new URL(c.req.url).origin;
+  const appUrl = (c.env.PUBLIC_URL ?? origin).replace(/\/$/, '');
+  const now = new Date();
+  const [linksRead, menuRead] = await Promise.allSettled([allLinks(c.env.DB), publicMenuNow(c.env.DB, now)]);
   let links: PublicLink[];
-  try {
-    links = (await allLinks(c.env.DB)).filter((r) => r.visible).map(toPublic);
-  } catch (err) {
-    console.error('página de enlaces', err);
+  let direct = false;
+  if (linksRead.status === 'fulfilled') links = linksRead.value.filter((r) => r.visible).map(toPublic);
+  else {
+    console.error('home: enlaces', linksRead.reason);
+    direct = true;
     links = [
-      { id: 'menu', label: 'Menú y pedidos para recoger', note: '', url: '/menu' },
-      { id: 'mayoreo', label: 'Pedidos de mayoreo', note: '', url: '/' },
+      { id: 'menu', label: 'Menú y pedidos para recoger', note: '', url: `${appUrl}/menu` },
+      { id: 'mayoreo', label: 'Pedidos de mayoreo', note: '', url: `${appUrl}/` },
+      ...(settings.contact.instagram
+        ? [
+            {
+              id: 'instagram',
+              label: 'Instagram',
+              note: '',
+              url: `https://www.instagram.com/${settings.contact.instagram}/`,
+            },
+          ]
+        : []),
     ];
   }
-  const html = renderLinksPage({
+  let season: PublicItem[] | null = null;
+  if (menuRead.status === 'fulfilled') season = seasonDrinks(menuRead.value);
+  else console.error('home: menú en vivo', menuRead.reason);
+  const html = renderHomePage({
     links,
-    origin,
-    address: settings.fulfillment.pickup.address,
-    today: todayHoursText(new Date(), settings),
+    direct,
+    origin: (c.env.LINKS_URL ?? origin).replace(/\/$/, ''),
+    appUrl,
+    settings,
+    now,
+    season,
   });
   return c.html(html, 200, {
     ...securityHeaders,
     'content-security-policy':
-      "default-src 'none'; img-src 'self'; font-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-    // Sin caché: un cambio del admin se ve al recargar (la página es una sola consulta chica).
+      "default-src 'none'; img-src 'self'; font-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    // Sin caché: un cambio del admin o del menú se ve al recargar (son dos consultas chicas).
     'cache-control': 'no-cache',
   });
 }
@@ -93,7 +118,12 @@ linkRoutes.get('/enlaces', linksPage);
 /** Cuenta el clic (si no parece robot) y manda a la liga. Uno que ya no existe va a la página. */
 linkRoutes.get('/ir/:id', async (c) => {
   const id = c.req.param('id');
-  const row = await c.env.DB.prepare('SELECT url FROM links WHERE id = ?').bind(id).first<{ url: string }>();
+  let row: { url: string } | null = null;
+  try {
+    row = await c.env.DB.prepare('SELECT url FROM links WHERE id = ?').bind(id).first<{ url: string }>();
+  } catch (err) {
+    console.error('clic de enlace', err); // sin base de datos: a la home, que sale con ligas directas
+  }
   if (!row) return c.redirect('/enlaces', 302);
   if (!isBotAgent(c.req.header('user-agent'))) {
     const day = localDate(new Date(), settingsFor(c.env).timezone);
