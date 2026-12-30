@@ -17,7 +17,7 @@ hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las t
 - 22 fotos en `apps/web/public/fotos` (WebP: 800×600 para la ficha y 240×240 para la lista; 520 KB todas juntas).
 - Se enlazan por el **nombre del producto** en `packages/core/src/photos.ts` (sin acentos ni mayúsculas), así que
   sirven igual para el POS y para mayoreo. Una foto puede servir a varios productos parecidos.
-- Sin foto todavía: Corn Bliss Latte, Nevado de Guayaba, Dark Unicorn, Chai, Flatcha, Limonada, sándwiches y pan.
+- Sin foto todavía: la temporada (Corn Bliss Latte, Nevado de Guayaba), Limonada, sándwiches y pan.
 
 ## 1.18.0 · números: margen por producto, matriz del menú, histórico y resumen semanal
 
