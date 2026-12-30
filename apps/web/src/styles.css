@@ -2859,6 +2859,82 @@ html.staff .dialog .btn.primary {
   margin-top: 1rem;
 }
 
+/* ---------- Margen por producto (admin) */
+.mg-matrix {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.5rem;
+}
+.mg-cell {
+  padding: 0.75rem;
+  border: 1px solid var(--s-line);
+  border-left-width: 4px;
+  border-radius: 12px;
+  background: var(--s-card);
+}
+.mg-cell h4 {
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+}
+.mg-cell p {
+  margin: 0 0 0.4rem;
+}
+.mg-cell ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+}
+.mg-star {
+  border-left-color: var(--s-acc);
+}
+.mg-plowhorse,
+.mg-puzzle {
+  border-left-color: color-mix(in srgb, var(--s-acc) 45%, var(--s-line));
+}
+.mg-dog {
+  border-left-color: var(--s-line);
+}
+.mg-scroll {
+  overflow-x: auto;
+}
+.mg-table td:first-child {
+  min-width: 8rem;
+}
+.mg-sub {
+  display: block;
+  color: var(--s-mut);
+  font-size: 0.78rem;
+}
+.mg-links {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.mg-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--s-line);
+}
+.mg-select {
+  max-width: 100%;
+  min-height: 40px;
+  font: inherit;
+  font-size: 0.9rem;
+  border: 1px solid var(--s-line);
+  border-radius: 8px;
+  background: var(--s-card);
+  color: inherit;
+}
+.mg-missing {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+}
+
 /* ---------- Página de enlaces (admin) */
 .lk-intro {
   margin: 0.5rem 0 1rem;

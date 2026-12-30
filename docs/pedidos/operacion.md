@@ -91,6 +91,11 @@ fallara, el cliente ve un enlace para pedir por chat.
    - `npx wrangler secret put TELEGRAM_BOT_TOKEN`
    - `npx wrangler secret put TELEGRAM_CHAT_ID`
 5. **Probar:** haz un pedido de prueba. Debe llegar "🆕 Pedido nuevo" al grupo.
+6. **Números de la semana (opcional, solo dueños y gerentes):** las ventas y el margen **no** van al grupo del
+   equipo. Crea otro grupo solo con dueños y gerentes, agrega al mismo bot, saca su ID igual que en el paso 3 y
+   cárgalo con `npx wrangler secret put TELEGRAM_OWNERS_CHAT_ID`. Los lunes a las 7:31 llega ahí el resumen de la
+   semana (ventas, ticket, margen, lo más y lo menos vendido e ideas). Para verlo antes: admin › Configuración ›
+   «Ver los números de la semana».
 
 ### 4. Correo al cliente (la liga de su pedido)
 

@@ -137,6 +137,8 @@ export interface MpPayment {
 export interface Outbound {
   preferences: Record<string, unknown>[];
   telegram: string[];
+  /** A qué chat fue cada mensaje de `telegram` (mismo orden). */
+  telegramChats: string[];
   mails: { from: string; to: string[]; subject: string; text: string; html: string }[];
   mailStatus: number;
   /** Correos mandados por la API de Gmail, ya decodificados. */
@@ -294,6 +296,7 @@ export function mockOutbound(): Outbound {
   const out: Outbound = {
     preferences: [],
     telegram: [],
+    telegramChats: [],
     mails: [],
     mailStatus: 200,
     gmail: [],
@@ -361,7 +364,9 @@ export function mockOutbound(): Outbound {
       return p ? json(p) : json({ message: 'not found' }, 404);
     }
     if (url.host === 'api.telegram.org') {
-      out.telegram.push((JSON.parse(text) as { text: string }).text);
+      const msg = JSON.parse(text) as { text: string; chat_id: string };
+      out.telegram.push(msg.text);
+      out.telegramChats.push(String(msg.chat_id));
       return json({ ok: true });
     }
     if (url.host === 'api.resend.com' && url.pathname === '/emails') {
@@ -466,7 +471,18 @@ export function mockOutbound(): Outbound {
         const discount = o.discounts.reduce((s, d) => s + d.amount, 0);
         return { ...o, totalAmount: Math.round((lines - discount) * 100) / 100 };
       };
-      if (!id && req.method === 'GET') return json([...out.polotab.orders.values()].map(withTotal));
+      if (!id && req.method === 'GET') {
+        // Como la API: con `created_before`, del más nuevo al más viejo antes de ese pedido, hasta `limit`.
+        const before = url.searchParams.get('created_before');
+        if (!before) return json([...out.polotab.orders.values()].map(withTotal));
+        const ref = out.polotab.orders.get(before);
+        if (!ref) return json({ message: 'Not found' }, 404);
+        const created = (o: PosOrderMock) => String(o.createdAt ?? '');
+        const older = [...out.polotab.orders.values()]
+          .filter((o) => created(o) < created(ref))
+          .sort((a, b) => created(b).localeCompare(created(a)));
+        return json(older.slice(0, Number(url.searchParams.get('limit') ?? 25)).map(withTotal));
+      }
       if (!id && req.method === 'POST') {
         const saved = withTotal(body as PosOrderMock);
         out.polotab.orders.set(saved.id, saved);

@@ -12,6 +12,7 @@ export * from './holidays';
 export * from './inbox';
 export * from './linkPage';
 export * from './links';
+export * from './margins';
 export * from './orderLimits';
 export * from './pickup';
 export * from './polotab';
@@ -27,6 +28,7 @@ export * from './summary';
 export * from './team';
 export * from './teamAlerts';
 export * from './teamCatalog';
+export * from './weeklyNumbers';
 
 /** Menú y configuración por defecto, validados al importarse: un JSON mal editado falla en build y en pruebas, no en producción. */
 export const defaultMenu = MenuSchema.parse(menuJson);

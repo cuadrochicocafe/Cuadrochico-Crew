@@ -18,6 +18,8 @@ import type {
   CreatePickupResponse,
   DeletePickupResponse,
   LinkInput,
+  MarginDashboard,
+  MarginLinkRequest,
   OrderResponse,
   PickupOrderResponse,
   PickupSlotsResponse,
@@ -168,6 +170,14 @@ export const adminApi = {
   config: (token: string) => request<AdminConfigResponse>('/api/admin/estado', { headers: bearer(token) }),
   sales: (token: string, days: number) =>
     request<SalesDashboard>(`/api/admin/ventas?days=${days}`, { headers: bearer(token) }),
+  margin: (token: string, days: number) =>
+    request<MarginDashboard>(`/api/admin/margen?days=${days}`, { headers: bearer(token) }),
+  linkRecipe: (token: string, body: MarginLinkRequest) =>
+    request<{ ok: true }>('/api/admin/margen/liga', {
+      method: 'PUT',
+      headers: bearer(token),
+      body: JSON.stringify(body),
+    }),
   test: (token: string, body: AdminTestRequest) =>
     request<AdminTestResponse>('/api/admin/estado/prueba', {
       method: 'POST',

@@ -47,6 +47,6 @@
   },
   // Cada 15 minutos: pedidos vencidos, recordatorios, Excel, buzón y catálogo del equipo.
   // 13:31 UTC (7:31 en Monterrey): resumen del día al Telegram del equipo (src/summary.ts).
-  "triggers": { "crons": ["*/15 * * * *", "31 13 * * *", "31 23 * * *"] },
+  "triggers": { "crons": ["*/15 * * * *", "31 13 * * *", "31 23 * * *", "3,13,23,33,43,53 * * * *"] },
   "observability": { "enabled": true }
 }

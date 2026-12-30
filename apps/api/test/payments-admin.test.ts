@@ -244,9 +244,10 @@ describe('reembolsos', () => {
   it('el admin cancelando a menos de 72 h no reembolsa (política)', async () => {
     const { created, id } = await mpOrderWithPayment();
     await signedWebhook(id);
-    // La entrega queda en 48 h: ya pasó el plazo de cancelación.
+    // La entrega queda en menos de 72 h: ya pasó el plazo de cancelación. Ventana amplia para no fallar
+    // cuando caen días cerrados (Navidad, Año Nuevo).
     const { slotBetween } = await import('./helpers');
-    const slot = slotBetween(40, 60);
+    const slot = slotBetween(24, 71);
     await env.DB.prepare('UPDATE orders SET slot_date = ?, slot_time = ? WHERE code = ?')
       .bind(slot.date, slot.time, created.order.code)
       .run();

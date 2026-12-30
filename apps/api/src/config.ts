@@ -123,6 +123,15 @@ export async function configChecks(env: Env): Promise<ConfigCheck[]> {
       ? `No llegan avisos. Falta: ${tg.join(', ')}.`
       : 'Llegan avisos de pedidos, pagos y comprobantes.',
   });
+  add({
+    key: 'numbers',
+    label: 'Números de la semana (Telegram)',
+    status: env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_OWNERS_CHAT_ID ? 'ok' : 'off',
+    detail:
+      env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_OWNERS_CHAT_ID
+        ? 'Los lunes a las 7:31 llegan ventas, margen e ideas al chat de dueños y gerentes.'
+        : 'No se mandan. Falta TELEGRAM_OWNERS_CHAT_ID: el chat de dueños y gerentes (no el del equipo, para que los baristas no vean ventas ni margen).',
+  });
 
   const cal = await lastEvent(env.DB, ['calendar_synced', 'calendar_error']);
   add({
