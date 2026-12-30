@@ -128,10 +128,14 @@ describe('horario de hoy', () => {
   it('el horario del local (storeHours) manda en la home; sin él, el de pick-up', () => {
     const storeHours = { ...defaultSettings.hours, sun: [['10:00', '18:00']] as [string, string][] };
     const settings = { ...defaultSettings, storeHours };
+    expect(defaultSettings.storeHours?.mon).toEqual([['08:00', '21:00']]); // el de Google
+    expect(defaultSettings.storeHours?.sat).toEqual([['09:00', '20:00']]);
+    expect(
+      todayStatus(new Date('2026-12-27T15:30:00Z'), { ...defaultSettings, storeHours: undefined }).state,
+    ).toBe('open');
     expect(weekHours(settings).at(-1)).toEqual({ days: 'Domingo', hours: '10:00 a 18:00' });
-    // Domingo 27 de diciembre, 9:30 en Monterrey: pick-up abre 9:00, el local a las 10:00.
+    // Domingo 27 de diciembre, 9:30 en Monterrey: pick-up abre 9:00, el local (en esta prueba) a las 10:00.
     const sunday = new Date('2026-12-27T15:30:00Z');
-    expect(todayStatus(sunday, defaultSettings).state).toBe('open');
     expect(todayStatus(sunday, settings)).toEqual({ state: 'later', text: 'Hoy abrimos de 10:00 a 18:00' });
     expect(home({ settings })).toContain('"dayOfWeek":"Sunday","opens":"10:00","closes":"18:00"');
   });
@@ -141,8 +145,8 @@ describe('horario de hoy', () => {
       { days: 'Lunes a viernes', hours: '8:00 a 21:00' },
       { days: 'Sábado y domingo', hours: '9:00 a 20:00' },
     ]);
-    const hours = { ...defaultSettings.hours, wed: [] as [string, string][] };
-    expect(weekHours({ ...defaultSettings, hours }).map((h) => `${h.days} ${h.hours}`)).toEqual([
+    const storeHours = { ...defaultSettings.hours, wed: [] as [string, string][] };
+    expect(weekHours({ ...defaultSettings, storeHours }).map((h) => `${h.days} ${h.hours}`)).toEqual([
       'Lunes y martes 8:00 a 21:00',
       'Miércoles Cerrado',
       'Jueves y viernes 8:00 a 21:00',
