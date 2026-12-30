@@ -79,7 +79,7 @@ export function LinksPanel({ token }: { token: string }) {
     <details class="s-config" onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
       <summary>Página de enlaces</summary>
       <p class="lk-intro">
-        La página de la bio de Instagram
+        La página de inicio, la de la bio de Instagram
         {pageUrl && (
           <>
             {': '}
@@ -88,7 +88,9 @@ export function LinksPanel({ token }: { token: string }) {
             </a>
           </>
         )}
-        . Cada enlace dice cuántos clics tuvo.
+        . Cada enlace dice cuántos clics tuvo. El menú, mayoreo, cómo llegar, la tarjeta de lealtad y las
+        redes ya tienen su lugar en la página; cualquier otro sale en «Ven a la barra», en el orden de esta
+        lista.
       </p>
       {error && (
         <p class="s-banner" role="alert">

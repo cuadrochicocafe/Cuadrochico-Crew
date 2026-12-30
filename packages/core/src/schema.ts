@@ -129,6 +129,11 @@ export const SettingsSchema = z
       .default(null),
     /** Ventanas de entrega por día de la semana. La última entrega empieza `slotMinutes` antes del cierre. */
     hours: z.record(Weekday, z.array(Window)),
+    /**
+     * Horario del local (el de la ficha de Google), para la home: estado de hoy, horario de la semana y datos para
+     * buscadores. Si falta, se usa `hours`. No cambia las horas de pick-up ni de mayoreo.
+     */
+    storeHours: z.record(Weekday, z.array(Window)).optional(),
     /** Fechas sin entregas, además de los feriados. */
     closedDates: z.array(isoDate).default([]),
     /** Cerrar los feriados oficiales de México (ver holidays.ts). */
