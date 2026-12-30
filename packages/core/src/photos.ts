@@ -68,7 +68,7 @@ const BY_NAME: Record<string, PhotoFile> = {
   chai: 'te-caliente',
   'oolong sakura': 'metodos',
   'dark unicorn': 'cold-brew-tonic',
-  flatcha: 'capuchino',
+  flatcha: 'matcha-latte',
   // Sin café
   jamaica: 'jamaica',
   chocolate: 'chocolate',
