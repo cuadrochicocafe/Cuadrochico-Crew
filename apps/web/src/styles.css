@@ -701,6 +701,15 @@ input[aria-invalid="true"] {
   flex: none;
 }
 
+.art-photo {
+  display: block;
+  height: auto;
+  background: var(--blue);
+}
+.art-sheet.art-photo {
+  aspect-ratio: 4 / 3;
+}
+
 .art img {
   width: 34%;
   height: auto;
@@ -2301,12 +2310,56 @@ html.staff .dialog .btn.primary {
   font-size: 0.9rem;
 }
 
+/* Miniaturas y foto (menú digital) */
+.dm-line {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+.dm-text,
+.dm-line > .dm-row {
+  flex: 1;
+  min-width: 0;
+}
+.dm-mini {
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--cream);
+}
+.dm-mini-empty {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+}
+.dm-mini-empty img {
+  opacity: 0.55;
+}
+.dm-item.is-off .dm-mini {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.dm-photo {
+  display: block;
+  width: calc(100% - 2rem);
+  height: auto;
+  aspect-ratio: 4 / 3;
+  margin: 0.25rem 1rem 0.75rem;
+  border-radius: 14px;
+  object-fit: cover;
+  background: var(--blue);
+}
+
 /* Ficha del producto (menú digital) */
 .dm-item:has(.dm-item-btn) {
   padding: 0;
 }
 .dm-item-btn {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
   width: 100%;
   padding: 0.8rem 1rem;
   border: 0;

@@ -1,7 +1,7 @@
-import type { MenuItem } from '@cuadrochico/core';
+import { type MenuItem, photoFor } from '@cuadrochico/core';
 
 /**
- * Colores de cada bebida para la tarjeta mientras no haya fotos (`item.image`).
+ * Foto de la bebida (`item.image` o la de su nombre en core/photos.ts); si no tiene, colores y el vaso.
  * Solo decoración: el nombre siempre va en texto.
  */
 const PALETTE: Record<string, [string, string]> = {
@@ -18,8 +18,20 @@ const FALLBACK: [string, string] = ['#e9e1d3', '#13293d'];
 
 export function DrinkArt({ item, size = 'card' }: { item: MenuItem; size?: 'card' | 'sheet' | 'thumb' }) {
   const [light, dark] = PALETTE[item.id] ?? FALLBACK;
-  if (item.image)
-    return <img class={`art art-${size}`} src={item.image} alt="" loading="lazy" decoding="async" />;
+  const photo = photoFor(item.name);
+  const src = item.image ?? (size === 'thumb' ? photo?.mini : photo?.src);
+  if (src)
+    return (
+      <img
+        class={`art art-${size} art-photo`}
+        src={src}
+        alt=""
+        width={size === 'thumb' ? 240 : 800}
+        height={size === 'thumb' ? 240 : 600}
+        loading="lazy"
+        decoding="async"
+      />
+    );
   return (
     <div
       class={`art art-${size}`}
