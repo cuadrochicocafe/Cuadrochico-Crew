@@ -132,6 +132,9 @@ export interface TodayStatus {
 
 const hhmm = (t: string) => t.replace(/^0(\d)/, '$1');
 
+/** Horario del local (el de Google) si está en la configuración; si no, el de pick-up. */
+export const storeHoursOf = (settings: Settings): Settings['hours'] => settings.storeHours ?? settings.hours;
+
 /**
  * El horario de hoy en palabras y según la hora: «Hoy abrimos de 8:00 a 21:00» antes de abrir, «Abierto hasta las
  * 21:00» mientras está abierto, «Ya cerramos por hoy» después, o el feriado.
@@ -140,7 +143,7 @@ export function todayStatus(now: Date, settings: Settings): TodayStatus {
   const date = localDate(now, settings.timezone);
   const holiday = closedHoliday(date, settings);
   if (holiday) return { state: 'holiday', text: `Hoy cerramos por ${holiday}` };
-  const windows = settings.closedDates.includes(date) ? [] : (settings.hours[weekdayOf(date)] ?? []);
+  const windows = settings.closedDates.includes(date) ? [] : (storeHoursOf(settings)[weekdayOf(date)] ?? []);
   if (!windows.length) return { state: 'closed', text: 'Hoy no abrimos' };
   const at = (t: string) => zonedToUtc(date, t, settings.timezone).getTime();
   const t = now.getTime();
@@ -173,17 +176,18 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** El horario de la semana, juntando los días seguidos iguales: «Lunes a viernes · 8:00 a 21:00». */
 export function weekHours(settings: Settings): { days: string; hours: string }[] {
+  const week = storeHoursOf(settings);
   const out: { days: string; hours: string }[] = [];
   let start = 0;
   for (let i = 1; i <= WEEK.length; i++) {
-    const key = (d: Weekday | undefined) => JSON.stringify(d ? (settings.hours[d] ?? []) : null);
+    const key = (d: Weekday | undefined) => JSON.stringify(d ? (week[d] ?? []) : null);
     if (i < WEEK.length && key(WEEK[i]) === key(WEEK[start])) continue;
     const first = WEEK[start] as Weekday;
     const last = WEEK[i - 1] as Weekday;
     const n = i - start;
     const days =
       n === 1 ? DAY[first] : n === 2 ? `${DAY[first]} y ${DAY[last]}` : `${DAY[first]} a ${DAY[last]}`;
-    const w = settings.hours[first] ?? [];
+    const w = week[first] ?? [];
     out.push({
       days: cap(days),
       hours: w.length ? w.map(([a, b]) => `${hhmm(a)} a ${hhmm(b)}`).join(' y ') : 'Cerrado',
@@ -272,7 +276,7 @@ function cafeJsonLd(input: HomePageInput, social: readonly PublicLink[]): string
     },
     ...(pickup.mapsUrl ? { hasMap: pickup.mapsUrl } : {}),
     openingHoursSpecification: WEEK.flatMap((d) =>
-      (settings.hours[d] ?? []).map(([opens, closes]) => ({
+      (storeHoursOf(settings)[d] ?? []).map(([opens, closes]) => ({
         '@type': 'OpeningHoursSpecification',
         dayOfWeek: SCHEMA_DAYS[d],
         opens,
@@ -304,7 +308,7 @@ export function renderHomePage(input: HomePageInput): string {
   const street = address.split(/,\s*/).slice(0, 2).join(', ');
   const title = 'Cuadrochico · Barra de café en Monterrey';
   const desc =
-    'Barra de café en Av. Fundadores, Monterrey. Pide para recoger, bebidas frías selladas en lata y pedidos de mayoreo para eventos.';
+    'Barra de café en Av. Fundadores, Monterrey. Pide en línea y recoge en la barra. Las frías para llevar te las sellamos en lata.';
   const tiers = [...settings.discountTiers].sort((a, b) => a.minDrinks - b.minDrinks);
   const delivery = settings.fulfillment.delivery.enabled;
 
@@ -323,7 +327,7 @@ export function renderHomePage(input: HomePageInput): string {
 
   const tiersHtml = tiers.length
     ? `<dl class="tiers">${tiers
-        .map((t) => `<div><dt>${t.minDrinks}+</dt><dd>bebidas: ${t.percent} %<br>de descuento</dd></div>`)
+        .map((t) => `<div><dt>${t.minDrinks}+</dt><dd>bebidas<br>${t.percent} % menos</dd></div>`)
         .join('')}</dl>`
     : '';
 
@@ -443,20 +447,20 @@ img{display:block;max-width:100%;height:auto}
 <p class="sub">${esc(street)}</p>
 <p class="st${status.state === 'open' ? ' on' : ''}">${esc(status.text)}</p>
 <a class="cta" href="${orderHref}">Pedir para recoger</a>
-<p class="cta-n">${esc(slots.order?.note || 'Pide en línea y recoge en la barra.')}</p>
+<p class="cta-n">${esc(slots.order?.note || 'Pide en línea y pasa por ella a la barra.')}</p>
 </header>
 <main>
 <figure class="hero"><img src="/home/latas-800.webp" srcset="${W('latas', [480, 800, 1200])}" sizes="(min-width:64em) 58vw, 100vw" width="1200" height="1032" alt="Cuatro latas de Cuadrochico, rosa, cobre, verde y azul, paradas sobre la barra azul" fetchpriority="high"></figure>
 <section class="lata" aria-labelledby="t-lata">
-<h2 id="t-lata">Las bebidas frías te las sellamos en lata, aquí en la barra.</h2>
-<p>Se prepara, se sella aquí mismo y te la llevas cerrada.</p>
+<h2 id="t-lata">Las frías para llevar te las sellamos en lata, aquí en la barra.</h2>
+<p>La preparamos, la cerramos aquí mismo y te la llevas sin que se te derrame en el camino.</p>
 </section>
 <div class="paper">
 ${seasonHtml}
 <section class="p evt" aria-labelledby="t-evt">
 <div>
 <h2 id="t-evt">Para tu evento</h2>
-<p>Desde ${settings.minDrinks} bebidas, para la oficina, una posada o una fiesta. ${delivery ? 'Pasas por ellas o te las llevamos.' : 'Las apartas en línea y pasas por ellas.'}</p>
+<p>Desde ${settings.minDrinks} bebidas para la oficina o una fiesta. ${delivery ? 'Pasas por ellas o te las llevamos.' : 'Las apartas en línea y pasas por ellas.'}</p>
 ${tiersHtml}
 <a class="btn" href="${bulkHref}">Cotizar mayoreo</a>
 </div>
@@ -472,7 +476,7 @@ ${tiersHtml}
 <ul class="go">${goLinks}</ul>
 ${socials ? `<p class="soc">${socials}</p>` : ''}
 </div>
-<figure><img src="/home/mesa-480.webp" srcset="${W('mesa', [480, 800])}" sizes="(min-width:64em) 20vw, (min-width:40em) 30vw, 100vw" width="800" height="911" alt="Mesa de plástico reciclado con patas naranjas, sillas azules y el azulejo verde del local" loading="lazy" decoding="async"></figure>
+<figure><img src="/home/fachada-480.webp" srcset="${W('fachada', [480, 800])}" sizes="(min-width:64em) 20vw, (min-width:40em) 30vw, 100vw" width="800" height="907" alt="La fachada del local 04 con el rótulo de Cuadrochico encendido; afuera, un cliente trabaja en una silla de campamento azul" loading="lazy" decoding="async"></figure>
 </section>
 <footer class="ft"><img src="/logo_vaso.svg" alt="" width="48" height="62" loading="lazy"><p>Cuadrochico · Barra de café en Monterrey</p></footer>
 </div>

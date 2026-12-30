@@ -125,6 +125,17 @@ describe('horario de hoy', () => {
     });
   });
 
+  it('el horario del local (storeHours) manda en la home; sin él, el de pick-up', () => {
+    const storeHours = { ...defaultSettings.hours, sun: [['10:00', '18:00']] as [string, string][] };
+    const settings = { ...defaultSettings, storeHours };
+    expect(weekHours(settings).at(-1)).toEqual({ days: 'Domingo', hours: '10:00 a 18:00' });
+    // Domingo 27 de diciembre, 9:30 en Monterrey: pick-up abre 9:00, el local a las 10:00.
+    const sunday = new Date('2026-12-27T15:30:00Z');
+    expect(todayStatus(sunday, defaultSettings).state).toBe('open');
+    expect(todayStatus(sunday, settings)).toEqual({ state: 'later', text: 'Hoy abrimos de 10:00 a 18:00' });
+    expect(home({ settings })).toContain('"dayOfWeek":"Sunday","opens":"10:00","closes":"18:00"');
+  });
+
   it('horario de la semana juntando días iguales', () => {
     expect(weekHours(defaultSettings)).toEqual([
       { days: 'Lunes a viernes', hours: '8:00 a 21:00' },
@@ -210,12 +221,12 @@ describe('home', () => {
     const html = home();
     expect(html).toContain(`Desde ${defaultSettings.minDrinks} bebidas`);
     for (const t of defaultSettings.discountTiers)
-      expect(html).toContain(`<dt>${t.minDrinks}+</dt><dd>bebidas: ${t.percent} %`);
+      expect(html).toContain(`<dt>${t.minDrinks}+</dt><dd>bebidas<br>${t.percent} % menos`);
     const other = home({
       settings: { ...defaultSettings, minDrinks: 10, discountTiers: [{ minDrinks: 30, percent: 20 }] },
     });
     expect(other).toContain('Desde 10 bebidas');
-    expect(other).toContain('<dt>30+</dt><dd>bebidas: 20 %');
+    expect(other).toContain('<dt>30+</dt><dd>bebidas<br>20 % menos');
     expect(other).not.toContain('<dt>6+</dt>');
   });
 
