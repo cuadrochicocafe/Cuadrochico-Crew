@@ -8,6 +8,7 @@ import {
   type PublicGroup,
   type PublicItem,
   type PublicMenu,
+  photoFor,
   selectionTotal,
   toggleChoice,
 } from '@cuadrochico/core';
@@ -77,6 +78,7 @@ function ProductSheet({ item, pickup, room, onAdd, onClose }: SheetProps) {
   const toPick = missing.filter((m) => !soldOut.some((g) => g.name === m));
   const n = Math.min(qty, Math.max(room, 1));
   const titleId = `dm-sheet-${item.id}`;
+  const photo = photoFor(item.name);
 
   return (
     <dialog
@@ -93,6 +95,7 @@ function ProductSheet({ item, pickup, room, onAdd, onClose }: SheetProps) {
           ×
         </button>
       </div>
+      {photo && <img class="dm-photo" src={photo.src} alt="" width={800} height={600} decoding="async" />}
       {!item.available && <p class="dm-sold">Se acabó por hoy.</p>}
       {item.available &&
         item.groups.map((g) => {
@@ -177,25 +180,45 @@ function ProductSheet({ item, pickup, room, onAdd, onClose }: SheetProps) {
   );
 }
 
+/** Miniatura de la lista: la foto del producto o, si aún no tiene, el vaso. */
+function Mini({ name }: { name: string }) {
+  const photo = photoFor(name);
+  if (photo)
+    return (
+      <img class="dm-mini" src={photo.mini} alt="" width={240} height={240} loading="lazy" decoding="async" />
+    );
+  return (
+    <span class="dm-mini dm-mini-empty" aria-hidden="true">
+      <img src="/logo_vaso.svg" alt="" width={20} height={26} />
+    </span>
+  );
+}
+
 function Item({ item, onOpen }: { item: PublicItem; onOpen: (id: string) => void }) {
   const price = `${item.fromPrice ? 'desde ' : ''}${formatMXN(item.priceCents)}`;
   if (!item.available)
     return (
       <li class="dm-item is-off">
-        <div class="dm-row">
-          <h3 class="dm-name">{item.name}</h3>
-          <span class="dm-price">Se acabó por hoy</span>
+        <div class="dm-line">
+          <Mini name={item.name} />
+          <div class="dm-row">
+            <h3 class="dm-name">{item.name}</h3>
+            <span class="dm-price">Se acabó por hoy</span>
+          </div>
         </div>
       </li>
     );
   return (
     <li class="dm-item">
-      <button type="button" class="dm-item-btn" onClick={() => onOpen(item.id)}>
-        <span class="dm-row">
-          <span class="dm-name">{item.name}</span>
-          <span class="dm-price">{price}</span>
+      <button type="button" class="dm-item-btn dm-line" onClick={() => onOpen(item.id)}>
+        <Mini name={item.name} />
+        <span class="dm-text">
+          <span class="dm-row">
+            <span class="dm-name">{item.name}</span>
+            <span class="dm-price">{price}</span>
+          </span>
+          <span class="dm-more">{item.groups.length ? 'Personalizar ›' : 'Ver ›'}</span>
         </span>
-        <span class="dm-more">{item.groups.length ? 'Personalizar ›' : 'Ver ›'}</span>
       </button>
     </li>
   );

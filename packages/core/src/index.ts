@@ -14,6 +14,7 @@ export * from './linkPage';
 export * from './links';
 export * from './margins';
 export * from './orderLimits';
+export * from './photos';
 export * from './pickup';
 export * from './polotab';
 export * from './polotabPauses';
