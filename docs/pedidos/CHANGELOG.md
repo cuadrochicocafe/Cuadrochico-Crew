@@ -4,6 +4,28 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
+## 1.21.0 · el menú y mayoreo con la línea de la home
+
+**Para clientes**
+
+- **Arriba:** la franja azul de la barra con el logo en blanco y un enlace a «Inicio» (cuadrochicocafe.com).
+- **Menú en línea (`/menu`):** el título va en el azul, con el mismo aviso de la home de si hoy está abierto,
+  cerrado o es feriado (amarillo cuando está abierto). Cada producto es un renglón con su foto cuadrada, y las
+  secciones van en pestañas que se quedan arriba al bajar.
+- **Mayoreo:** «Bebidas frías para tu evento» en el azul, con el mínimo y los descuentos como en «Para tu evento»
+  de la home. Fotos más grandes (4 columnas en la compu) y el «+» de 44 px.
+- **El pedido:** la barra de abajo es marina, dice cuántas bebidas llevas y el total, y el botón naranja abre el
+  pedido. El naranja con texto marino es el del botón principal en todas las pantallas, como «Pedir para recoger».
+- Fichas, carrito, calendario, pago y las páginas de seguimiento usan los mismos colores, esquinas rectas y una
+  sola letra (Outfit). Ya no se usa la letra de mano ni la serif.
+
+**Cómo funciona**
+
+- Los colores viven en `:root` de `apps/web/src/styles.css`, con los mismos valores que la home. El admin
+  (`html.staff`) regresa sus valores de antes, así que se ve igual.
+- Ningún flujo cambia: productos, precios, carrito, pagos, direcciones y correos siguen igual.
+- Sale la dependencia `@fontsource/caveat`.
+
 ## 1.20.0 · fotos en los dos menús
 
 **Para clientes**

@@ -1,6 +1,6 @@
 {
   "name": "@cuadrochico/web",
-  "version": "1.20.0",
+  "version": "1.21.0",
   "private": true,
   "type": "module",
   "description": "App del cliente para pedidos de mayoreo y panel del equipo (Vite + Preact).",
@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@cuadrochico/core": "workspace:*",
-    "@fontsource/caveat": "^5.3.0",
     "@fontsource/outfit": "^5.3.0",
     "@fontsource/playfair-display": "^5.3.0",
     "preact": "^10.27.0"

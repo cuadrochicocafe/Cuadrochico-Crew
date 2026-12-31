@@ -20,15 +20,19 @@ export function CartBar({ settings, drinks, cartQuote, subtotalCents, onOpen }: 
       <div class="cart-bar-progress" aria-hidden="true">
         <span style={{ width: `${Math.round(progress.ratio * 100)}%` }} />
       </div>
-      <p class="cart-bar-hint" aria-live="polite">
-        {progress.label}
-      </p>
-      <button type="button" class="cart-bar-btn" onClick={onOpen}>
-        <span class="count">{drinks}</span>
-        <span class="label">Ver pedido</span>
-        <span class="sum">{formatMXN(total)}</span>
-        <span class="sr-only">, {plural(drinks, 'bebida', 'bebidas')}</span>
-      </button>
+      <div class="cart-bar-row">
+        <p class="cart-bar-text">
+          <strong class="cart-bar-sum">
+            {plural(drinks, 'bebida', 'bebidas')} · {formatMXN(total)}
+          </strong>
+          <span class="cart-bar-hint" aria-live="polite">
+            {progress.label}
+          </span>
+        </p>
+        <button type="button" class="cart-bar-btn" onClick={onOpen}>
+          Ver pedido
+        </button>
+      </div>
     </div>
   );
 }

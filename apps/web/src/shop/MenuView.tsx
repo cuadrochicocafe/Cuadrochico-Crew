@@ -79,22 +79,24 @@ export function MenuView({ menu, settings, cart, onOpen }: Props) {
 
   return (
     <div class="shop">
-      <section class="hero" aria-labelledby="hero-title">
-        <h2 id="hero-title">
-          Bebidas <span class="hand">bien frías</span> para tu evento
-        </h2>
+      <section class="hero band" aria-labelledby="hero-title">
+        <h2 id="hero-title">Bebidas frías para tu evento</h2>
         <p class="hero-facts">
-          <span>Desde {settings.minDrinks} bebidas</span>
-          <span>Recoges en Av. Fundadores</span>
-          <span>Pide con {hoursText(leadTimeHoursFor(1, settings))} de anticipación</span>
+          Desde {settings.minDrinks} bebidas. Pide con {hoursText(leadTimeHoursFor(1, settings))} de
+          anticipación y las recoges en Av. Fundadores, selladas en lata.
         </p>
-        <ul class="tiers" aria-label="Descuentos por número de bebidas">
+        <dl class="tiers" aria-label="Descuentos por número de bebidas">
           {settings.discountTiers.map((t) => (
-            <li key={t.minDrinks}>
-              <strong>{t.percent}&nbsp;%</strong> desde {t.minDrinks}
-            </li>
+            <div key={t.minDrinks}>
+              <dt>{t.minDrinks}+</dt>
+              <dd>
+                bebidas
+                <br />
+                {t.percent}&nbsp;% menos
+              </dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       </section>
 
       {categories.length > 1 && (

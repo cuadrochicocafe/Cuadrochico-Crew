@@ -1,21 +1,27 @@
-/* Marca: azul #13293D, crema #F6F2EA, terracota #D2652D solo decorativo, #B4501C para texto. */
+/* Marca, igual que la home (cuadrochicocafe.com): azul de la barra #0662D6, marino #13293D para texto,
+   naranja #F0641E solo en el botón principal (con texto marino) y concreto #DCDAD5 de fondo. Una sola letra: Outfit. */
 :root {
   --blue: #13293d;
   --blue-2: #1e3a55;
-  --cream: #f6f2ea;
-  --paper: #fffdf8;
-  --accent: #d2652d;
-  --accent-text: #b4501c;
-  --muted: #4a5a6a;
-  --line: #e3dccf;
-  --line-strong: #cfc5b3;
+  --azul: #0662d6;
+  --naranja: #f0641e;
+  --naranja-2: #ff7a33;
+  --luz: #ffe9a8;
+  --cream: #dcdad5;
+  --paper: #f4f3f0;
+  --accent: #f0641e;
+  --accent-text: #a13a06;
+  --muted: #3e4c59;
+  --line: #b4b1ab;
+  --line-strong: #8c8983;
   --error: #9b2c1c;
   --ok: #2f6b3a;
-  --warn-bg: #fbe9dc;
-  --shadow: 0 1px 2px rgb(19 41 61 / 0.06), 0 6px 20px rgb(19 41 61 / 0.08);
-  --display: "Playfair Display", Georgia, serif;
+  --warn-bg: #fbe3d2;
+  --shadow: none;
+  --r-btn: 0;
+  --r-box: 0;
+  --display: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --sans: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --hand: "Caveat", "Comic Sans MS", cursive;
   --bar-h: 0px;
   color-scheme: light;
 }
@@ -34,6 +40,7 @@ html {
 
 body {
   margin: 0;
+  overflow-x: clip;
   background: var(--cream);
   color: var(--blue);
   font: 400 1rem / 1.5 var(--sans);
@@ -45,8 +52,9 @@ h2,
 h3,
 h4 {
   font-family: var(--display);
-  font-weight: 700;
-  line-height: 1.15;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
   margin: 1.25rem 0 0.5rem;
 }
 
@@ -60,12 +68,18 @@ h3 {
 
 a {
   color: var(--blue);
-  text-underline-offset: 0.15em;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
 }
 
 :focus-visible {
-  outline: 3px solid var(--blue);
+  /* Sobre azul o marino, el anillo de foco va en blanco (--focus). */
+  outline: 3px solid var(--focus, var(--blue));
   outline-offset: 2px;
+}
+
+dd {
+  margin: 0;
 }
 
 [tabindex="-1"]:focus {
@@ -98,13 +112,6 @@ a {
   top: 0.5rem;
 }
 
-.hand {
-  font-family: var(--hand);
-  font-weight: 600;
-  font-size: 1.3em;
-  color: var(--accent-text);
-}
-
 .muted {
   color: var(--muted);
 }
@@ -115,44 +122,56 @@ a {
 
 /* ---------- Estructura */
 
+/* La franja azul de la barra, como en la home. No se queda pegada: lo que se pega al bajar son las pestañas. */
 .site-header {
-  position: sticky;
-  top: 0;
-  z-index: 15;
+  --main-w: 46rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.6rem max(1rem, calc((100% - 44rem) / 2));
-  background: rgb(255 253 248 / 0.94);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--line);
+  padding: 0.9rem max(1.25rem, calc((100% - var(--main-w)) / 2 + 1.25rem)) 0.5rem;
+  background: var(--azul);
+  color: #fff;
+  --focus: #fff;
 }
 
 .site-header img {
   display: block;
-  height: 30px;
-  width: auto;
+  width: 9.5rem;
+  height: auto;
+  /* El logo es marino; sobre el azul va en blanco. */
+  filter: brightness(0) invert(1);
 }
 
-.tagline {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--muted);
-  text-align: right;
-}
-
-.tagline .hand {
-  font-size: 1.15rem;
-  /* En pantallas angostas se parte después del «·», nunca entre «todo» y «frío». */
-  white-space: nowrap;
+.site-home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #fff;
+  font-weight: 600;
 }
 
 main,
 .site-footer {
-  max-width: 46rem;
+  --main-w: 46rem;
+  max-width: var(--main-w);
   margin: 0 auto;
-  padding: 0 1rem;
+  padding: 0 1.25rem;
+}
+
+/* El catálogo de mayoreo usa todo el ancho en la compu (fotos en 4 columnas); los formularios no. */
+main.wide,
+.site-header.wide {
+  --main-w: 76rem;
+}
+
+/* Una franja de lado a lado dentro de main (la parte azul de arriba del menú y de mayoreo). */
+.band {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: max(1.25rem, calc((100vw - var(--main-w)) / 2 + 1.25rem));
+  background: var(--azul);
+  color: #fff;
+  --focus: #fff;
 }
 
 main {
@@ -163,7 +182,7 @@ main {
   display: flex;
   gap: 0.75rem;
   align-items: center;
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--blue);
   padding-top: 1rem;
   padding-bottom: 9rem;
   font-size: 0.9rem;
@@ -172,14 +191,14 @@ main {
 .card {
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-box);
   padding: 1rem;
   margin: 1rem 0;
 }
 
 fieldset {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-box);
   margin: 1rem 0;
   padding: 0.75rem 1rem 1rem;
 }
@@ -213,7 +232,7 @@ legend.sub {
   min-width: 44px;
   padding: 0.5rem 1.25rem;
   border: 2px solid var(--blue);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: var(--paper);
   color: var(--blue);
   font: 600 1rem var(--sans);
@@ -221,7 +240,15 @@ legend.sub {
   cursor: pointer;
 }
 
+/* El botón principal es el naranja de «Pedir para recoger», con texto marino. */
 .btn.primary {
+  border-color: var(--naranja);
+  background: var(--naranja);
+  color: var(--blue);
+}
+
+html.staff .btn.primary {
+  border-color: var(--blue);
   background: var(--blue);
   color: var(--cream);
 }
@@ -237,7 +264,7 @@ legend.sub {
 }
 
 .btn.small {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.25rem 0.9rem;
   font-size: 0.95rem;
 }
@@ -277,7 +304,7 @@ textarea {
   min-height: 48px;
   padding: 0.6rem 0.85rem;
   border: 1.5px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: var(--r-box);
   background: #fff;
 }
 
@@ -305,7 +332,7 @@ input[aria-invalid="true"] {
 
 .error {
   border-left: 4px solid var(--error);
-  border-radius: 8px;
+  border-radius: var(--r-box);
   padding: 0.6rem 0.85rem;
   background: var(--paper);
 }
@@ -313,13 +340,13 @@ input[aria-invalid="true"] {
 .warning {
   background: var(--warn-bg);
   border: 2px solid var(--accent-text);
-  border-radius: 12px;
+  border-radius: var(--r-box);
   padding: 0.75rem 1rem;
 }
 
 .notice {
   border-left: 4px solid var(--accent);
-  border-radius: 8px;
+  border-radius: var(--r-box);
   padding: 0.6rem 0.85rem;
   background: var(--paper);
 }
@@ -381,7 +408,7 @@ input[aria-invalid="true"] {
 .proof-ok {
   border-left: 4px solid var(--ok);
   padding: 0.6rem 0.85rem;
-  border-radius: 8px;
+  border-radius: var(--r-box);
   background: var(--paper);
 }
 
@@ -486,98 +513,106 @@ input[aria-invalid="true"] {
 /* ---------- Catálogo */
 
 .hero {
-  margin: 1rem 0 0.5rem;
-  padding: 1.25rem 1.1rem;
-  border-radius: 20px;
-  background: var(--blue);
-  color: var(--cream);
+  padding-top: 1rem;
+  padding-bottom: 1.75rem;
 }
 
 .hero h2 {
-  margin: 0 0 0.6rem;
-  font-size: 1.65rem;
-}
-
-.hero .hand {
-  color: #f3c7a6;
-  /* La letra manuscrita se inclina sobre el espacio que sigue. */
-  padding-right: 0.12em;
+  max-width: 14ch;
+  margin: 0;
+  font-size: clamp(2.3rem, 10vw, 3.6rem);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
 }
 
 .hero-facts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.9rem;
-  margin: 0 0 0.9rem;
-  font-size: 0.92rem;
-  color: #dfe6ec;
+  max-width: 32rem;
+  margin: 0.75rem 0 0;
 }
 
-.hero-facts span::before {
-  content: "• ";
-  color: var(--accent);
-}
-
+/* Los descuentos, como «Para tu evento» en la home. */
 .tiers {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-  list-style: none;
-  margin: 0;
-  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  max-width: 30rem;
+  margin: 1.25rem 0 0;
+  border-top: 2px solid currentColor;
 }
 
-.tiers li {
-  flex: none;
-  padding: 0.3rem 0.75rem;
-  border-radius: 999px;
-  background: rgb(246 242 234 / 0.12);
-  border: 1px solid rgb(246 242 234 / 0.3);
-  font-size: 0.9rem;
+.tiers div {
+  padding: 0.7rem 0.5rem 0 0;
 }
 
+.tiers dt {
+  font-size: 2.2rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.tiers dd {
+  margin-top: 0.25rem;
+  font-size: 0.95rem;
+  line-height: 1.3;
+}
+
+@media (min-width: 64em) {
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 3rem;
+    align-items: end;
+    padding-bottom: 2.5rem;
+  }
+  .hero .tiers {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    align-self: end;
+  }
+}
+
+/* Pestañas subrayadas que se quedan pegadas arriba; la de la sección a la vista lleva la raya naranja. */
 .cat-tabs {
   position: sticky;
-  top: 51px;
+  top: 0;
   z-index: 10;
   display: flex;
-  gap: 0.5rem;
-  margin: 0 -1rem;
-  padding: 0.6rem 1rem;
+  gap: 1.5rem;
+  margin: 0 calc(50% - 50vw);
+  padding: 0 max(1.25rem, calc((100vw - var(--main-w)) / 2 + 1.25rem));
   overflow-x: auto;
   background: var(--cream);
+  border-bottom: 2px solid var(--blue);
   scrollbar-width: none;
 }
 
 .cat-tabs button {
   flex: none;
-  min-height: 40px;
-  padding: 0.45rem 0.95rem;
-  border-radius: 999px;
-  border: 1.5px solid var(--line-strong);
-  background: var(--paper);
-  color: var(--blue);
-  font: 600 0.92rem var(--sans);
+  min-height: 48px;
+  margin-bottom: -2px;
+  padding: 0;
+  border: 0;
+  border-bottom: 4px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: 600 1rem var(--sans);
   cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
+  outline-offset: -3px;
 }
 
 .cat-tabs button[aria-current="true"] {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: var(--cream);
+  border-bottom-color: var(--naranja);
+  color: var(--blue);
 }
 
 .cat-section h3 {
-  margin: 1rem 0 0.75rem;
+  margin: 2rem 0 1rem;
+  font-size: 1.9rem;
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: 1.5rem 1rem;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -589,6 +624,14 @@ input[aria-invalid="true"] {
   }
 }
 
+@media (min-width: 64em) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2rem 1.5rem;
+  }
+}
+
+/* Toda la tarjeta abre la ficha; el «+» solo la señala. */
 .product {
   position: relative;
   display: flex;
@@ -596,83 +639,79 @@ input[aria-invalid="true"] {
   width: 100%;
   height: 100%;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--paper);
+  border: 0;
+  background: none;
   color: inherit;
   text-align: left;
   font: inherit;
-  overflow: hidden;
   cursor: pointer;
-  box-shadow: var(--shadow);
-  transition: transform 0.12s ease;
 }
 
-.product:active {
-  transform: scale(0.98);
+.product:focus-visible {
+  outline-offset: 4px;
 }
 
 .product-info {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
-  padding: 0.65rem 0.75rem 0.85rem;
   flex: 1;
+  padding-top: 0.6rem;
 }
 
 .product-name {
-  font-family: var(--display);
-  font-weight: 700;
-  font-size: 1.02rem;
+  font-weight: 600;
+  font-size: 1.05rem;
   line-height: 1.2;
 }
 
 .product-desc {
+  margin: 0.2rem 0 0.5rem;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 .product-price {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
   margin-top: auto;
-  padding-top: 0.35rem;
+  padding-right: 3rem;
+  border-top: 1px solid var(--line);
   font-weight: 600;
 }
 
 .product .add {
   position: absolute;
-  right: 0.6rem;
-  bottom: 0.6rem;
+  right: 0;
+  bottom: 0;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
   background: var(--blue);
-  color: var(--cream);
-  font-size: 1.4rem;
+  color: #fff;
+  font-size: 1.5rem;
   line-height: 1;
 }
 
+.product:hover .add {
+  background: var(--blue-2);
+}
+
+/* Cuántas lleva de esa bebida. */
 .product .badge {
   position: absolute;
-  top: 0.55rem;
-  right: 0.55rem;
-  min-width: 28px;
-  height: 28px;
+  top: 0.5rem;
+  right: 0.5rem;
+  min-width: 2rem;
+  height: 2rem;
   padding: 0 0.45rem;
   display: grid;
   place-items: center;
-  border-radius: 999px;
-  background: var(--paper);
+  background: var(--luz);
   color: var(--blue);
-  font-weight: 700;
-  font-size: 0.9rem;
-  box-shadow: var(--shadow);
+  font-weight: 600;
 }
 
 .art {
@@ -685,19 +724,25 @@ input[aria-invalid="true"] {
 }
 
 .art-card {
-  aspect-ratio: 1 / 0.85;
+  aspect-ratio: 4 / 5;
+}
+
+@media (min-width: 64em) {
+  .art-card {
+    aspect-ratio: 1;
+  }
 }
 
 .art-sheet {
   aspect-ratio: 16 / 9;
-  border-radius: 16px;
+  border-radius: 0;
   margin-bottom: 0.75rem;
 }
 
 .art-thumb {
   width: 52px;
   height: 52px;
-  border-radius: 12px;
+  border-radius: 0;
   flex: none;
 }
 
@@ -730,68 +775,73 @@ input[aria-invalid="true"] {
 
 /* ---------- Barra del carrito */
 
+/* Marino de lado a lado, con el botón naranja como en la home. */
 .cart-bar {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 20;
-  padding: 0.6rem max(1rem, calc((100% - 44rem) / 2)) calc(0.75rem + env(safe-area-inset-bottom));
-  background: var(--paper);
-  border-top: 1px solid var(--line);
-  box-shadow: 0 -6px 24px rgb(19 41 61 / 0.12);
+  padding: 0 0 env(safe-area-inset-bottom);
+  background: var(--blue);
+  color: #fff;
+  --focus: #fff;
 }
 
 .cart-bar-progress {
-  height: 6px;
-  border-radius: 999px;
-  background: var(--line);
+  height: 4px;
+  background: rgb(255 255 255 / 0.2);
   overflow: hidden;
 }
 
 .cart-bar-progress span {
   display: block;
   height: 100%;
-  background: var(--accent);
-  border-radius: inherit;
+  background: var(--naranja);
   transition: width 0.3s ease;
 }
 
-.cart-bar-hint {
-  margin: 0.35rem 0 0.5rem;
-  font-size: 0.88rem;
+.cart-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0.65rem 1.25rem 0.75rem;
+}
+
+.cart-bar-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.cart-bar-sum {
   font-weight: 600;
-  text-align: center;
+  font-size: 1.05rem;
+}
+
+.cart-bar-hint {
+  font-size: 0.9rem;
+  opacity: 0.88;
 }
 
 .cart-bar-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  min-height: 52px;
-  padding: 0.4rem 1rem 0.4rem 0.5rem;
+  flex: none;
+  min-height: 48px;
   border: 0;
-  border-radius: 999px;
-  background: var(--blue);
-  color: var(--cream);
+  background: var(--naranja);
+  color: var(--blue);
+  padding: 0.5rem 1.25rem;
   font: 600 1.05rem var(--sans);
   cursor: pointer;
 }
 
-.cart-bar-btn .count {
-  display: grid;
-  place-items: center;
-  min-width: 38px;
-  height: 38px;
-  padding: 0 0.4rem;
-  border-radius: 999px;
-  background: rgb(246 242 234 / 0.16);
-}
-
-.cart-bar-btn .label {
-  flex: 1;
-  text-align: left;
+.cart-bar-btn:hover {
+  background: var(--naranja-2);
 }
 
 .toast {
@@ -804,7 +854,7 @@ input[aria-invalid="true"] {
   max-width: calc(100% - 2rem);
   margin: 0 auto;
   padding: 0.6rem 1.1rem;
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--ok);
   color: #fff;
   font-weight: 600;
@@ -852,7 +902,7 @@ input[aria-invalid="true"] {
   max-width: 32rem;
   max-height: 92vh;
   background: var(--paper);
-  border-radius: 22px 22px 0 0;
+  border-radius: 0;
   box-shadow: 0 -10px 40px rgb(0 0 0 / 0.2);
   animation: up 0.22s ease;
 }
@@ -863,7 +913,7 @@ input[aria-invalid="true"] {
   }
 
   .sheet {
-    border-radius: 22px;
+    border-radius: 0;
   }
 }
 
@@ -895,10 +945,10 @@ input[aria-invalid="true"] {
 
 .sheet-close {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--cream);
   color: var(--blue);
   font-size: 1.6rem;
@@ -955,7 +1005,7 @@ input[aria-invalid="true"] {
   min-height: 42px;
   padding: 0.4rem 0.9rem;
   border: 1.5px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: 0;
   background: #fff;
   font-weight: 500;
 }
@@ -996,11 +1046,11 @@ input[aria-invalid="true"] {
 }
 
 .chip {
-  min-height: 36px;
+  min-height: 44px;
   min-width: 48px;
   padding: 0 0.75rem;
   border: 1.5px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: 0;
   background: #fff;
   color: var(--blue);
   font: 600 0.9rem var(--sans);
@@ -1018,7 +1068,7 @@ input[aria-invalid="true"] {
   display: inline-flex;
   align-items: center;
   border: 1.5px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: 0;
   background: #fff;
 }
 
@@ -1028,7 +1078,7 @@ input[aria-invalid="true"] {
   width: 44px;
   height: 44px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 0;
   background: none;
   color: var(--blue);
   font-size: 1.35rem;
@@ -1059,8 +1109,8 @@ input[aria-invalid="true"] {
 }
 
 .stepper-small button {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   font-size: 1.15rem;
 }
 
@@ -1103,6 +1153,12 @@ input[aria-invalid="true"] {
   padding-bottom: 2rem;
 }
 
+/* En mayoreo, main usa todo el ancho; el formulario no. */
+main.wide .checkout {
+  max-width: 43.5rem;
+  margin: 0 auto;
+}
+
 .checkout-top {
   padding-top: 0.75rem;
 }
@@ -1112,7 +1168,7 @@ input[aria-invalid="true"] {
 }
 
 .back {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   background: none;
@@ -1128,7 +1184,7 @@ input[aria-invalid="true"] {
   min-height: 48px;
   padding: 0.5rem 1rem;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 0;
   background: var(--paper);
   color: var(--blue);
   font: 600 1rem var(--sans);
@@ -1143,7 +1199,7 @@ input[aria-invalid="true"] {
   margin: 1rem 0;
   padding: 1rem;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 0;
   background: var(--paper);
 }
 
@@ -1159,7 +1215,7 @@ input[aria-invalid="true"] {
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 50%;
+  border-radius: 0;
   background: var(--blue);
   color: var(--cream);
   font: 700 0.95rem var(--sans);
@@ -1194,7 +1250,7 @@ input[aria-invalid="true"] {
   width: 44px;
   height: 44px;
   border: 1.5px solid var(--line-strong);
-  border-radius: 50%;
+  border-radius: 0;
   background: #fff;
   color: var(--blue);
   font: 700 1.4rem / 1 var(--sans);
@@ -1224,7 +1280,7 @@ input[aria-invalid="true"] {
   place-items: center;
   height: 44px;
   border: 1.5px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: 0;
   background: #fff;
   font-weight: 600;
 }
@@ -1259,7 +1315,7 @@ input[aria-invalid="true"] {
   place-items: center;
   min-height: 44px;
   border: 1.5px solid var(--line-strong);
-  border-radius: 12px;
+  border-radius: 0;
   background: #fff;
   font-weight: 600;
 }
@@ -1321,7 +1377,7 @@ input[aria-invalid="true"] {
   height: 100%;
   padding: 0.75rem;
   border: 1.5px solid var(--line-strong);
-  border-radius: 14px;
+  border-radius: 0;
   background: #fff;
 }
 
@@ -1405,10 +1461,6 @@ input[aria-invalid="true"] {
   padding: 0.2rem 0;
 }
 
-dd {
-  margin: 0;
-}
-
 .totals .total {
   border-top: 2px solid var(--blue);
   font-size: 1.2rem;
@@ -1427,11 +1479,11 @@ dd {
 }
 
 .copy {
-  min-height: 32px;
+  min-height: 44px;
   margin-left: 0.35rem;
   padding: 0 0.7rem;
   border: 1.5px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: #fff;
   color: var(--blue);
   font: 600 0.8rem var(--sans);
@@ -1460,7 +1512,7 @@ dd {
   list-style: none;
   margin: 1rem 0;
   padding: 1rem;
-  border-radius: 18px;
+  border-radius: var(--r-box);
   background: var(--paper);
   border: 1px solid var(--line);
 }
@@ -1524,7 +1576,7 @@ dd {
 
 .dialog {
   background: var(--paper);
-  border-radius: 16px;
+  border-radius: var(--r-box);
   padding: 1.25rem;
   max-width: 28rem;
   width: 100%;
@@ -1547,6 +1599,19 @@ dd {
 /* ---------- Herramientas internas: mismo look que la app del equipo (index.html de la raíz) */
 
 html.staff {
+  /* El admin conserva su look de antes: estos tokens regresan los valores anteriores al rediseño de 1.21. */
+  --cream: #f6f2ea;
+  --paper: #fffdf8;
+  --accent: #d2652d;
+  --accent-text: #b4501c;
+  --muted: #4a5a6a;
+  --line: #e3dccf;
+  --line-strong: #cfc5b3;
+  --warn-bg: #fbe9dc;
+  --shadow: 0 1px 2px rgb(19 41 61 / 0.06), 0 6px 20px rgb(19 41 61 / 0.08);
+  --r-btn: 999px;
+  --r-box: 12px;
+  --display: "Playfair Display", Georgia, serif;
   --s-bg: #f6f2ea;
   --s-card: #ffffff;
   --s-ink: #13293d;
@@ -2227,61 +2292,91 @@ html.staff .dialog .btn.primary {
 
 /* ---------- Menú digital (/menu) */
 .dm-title {
-  font-family: var(--display);
-  font-size: 2rem;
-  margin: 0.25rem 0 0.25rem;
-  color: var(--blue);
+  margin: 0.75rem 0 0;
+  font-size: clamp(2.4rem, 10vw, 3.4rem);
+  line-height: 1;
+  letter-spacing: -0.015em;
+  color: #fff;
 }
 .dm-note {
-  color: var(--muted);
-  margin: 0 0 1rem;
+  max-width: 32rem;
+  margin: 0.6rem 0 0;
 }
+.dm-top {
+  padding-top: 0.75rem;
+  padding-bottom: 1.75rem;
+}
+
+/* Abierto, cerrado o feriado: el mismo aviso de la home; amarillo cuando está abierto. */
+.dm-st {
+  display: inline-block;
+  margin: 0.5rem 0 0;
+  padding: 0.25rem 0.7rem;
+  border: 2px solid #fff;
+  font-weight: 600;
+}
+
+.dm-st.on {
+  border-color: var(--luz);
+  background: var(--luz);
+  color: var(--blue);
+}
+
+.dm-nav::-webkit-scrollbar {
+  display: none;
+}
+
 .dm-nav {
   position: sticky;
   top: 0;
   z-index: 2;
   display: flex;
-  gap: 0.5rem;
+  gap: 1.5rem;
   overflow-x: auto;
-  padding: 0.5rem 0;
-  margin: 0 0 0.5rem;
+  margin: 0 calc(50% - 50vw);
+  padding: 0 max(1.25rem, calc((100vw - var(--main-w)) / 2 + 1.25rem));
   background: var(--cream);
+  border-bottom: 2px solid var(--blue);
   scrollbar-width: none;
 }
 .dm-chip {
   flex: none;
-  padding: 0.4rem 0.85rem;
-  border: 1px solid var(--line-strong);
-  border-radius: 999px;
-  background: var(--paper);
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-bottom: -2px;
+  border-bottom: 4px solid transparent;
   color: var(--blue);
+  font-weight: 600;
   text-decoration: none;
-  font-weight: 500;
   white-space: nowrap;
+  outline-offset: -3px;
+}
+
+.dm-chip:hover {
+  border-bottom-color: var(--naranja);
 }
 .dm-section {
   scroll-margin-top: 3.5rem;
-  margin: 1.25rem 0;
+  margin: 2rem 0 0;
 }
 .dm-section h2 {
-  font-family: var(--display);
+  margin: 0 0 1rem;
+  font-size: 1.9rem;
   color: var(--blue);
-  margin: 0 0 0.5rem;
 }
 .dm-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
+  border-top: 1px solid var(--blue);
 }
 .dm-item {
-  padding: 0.8rem 1rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--line);
 }
 .dm-item + .dm-item {
-  border-top: 1px solid var(--line);
+  border-top: 0;
 }
 .dm-row {
   display: flex;
@@ -2323,11 +2418,11 @@ html.staff .dialog .btn.primary {
 }
 .dm-mini {
   flex: none;
-  width: 60px;
-  height: 60px;
-  border-radius: 10px;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 0;
   object-fit: cover;
-  background: var(--cream);
+  background: #c9c6c0;
 }
 .dm-mini-empty {
   display: grid;
@@ -2347,7 +2442,7 @@ html.staff .dialog .btn.primary {
   height: auto;
   aspect-ratio: 4 / 3;
   margin: 0.25rem 1rem 0.75rem;
-  border-radius: 14px;
+  border-radius: 0;
   object-fit: cover;
   background: var(--blue);
 }
@@ -2359,9 +2454,9 @@ html.staff .dialog .btn.primary {
 .dm-item-btn {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.9rem;
   width: 100%;
-  padding: 0.8rem 1rem;
+  padding: 0.8rem 0;
   border: 0;
   background: none;
   font: inherit;
@@ -2370,15 +2465,14 @@ html.staff .dialog .btn.primary {
   cursor: pointer;
 }
 .dm-item-btn:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: -3px;
-  border-radius: 14px;
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
 }
 .dm-more {
   display: block;
-  margin-top: 0.2rem;
-  color: var(--accent-text);
-  font-size: 0.9rem;
+  margin-top: 0.15rem;
+  color: var(--muted);
+  font-size: 0.92rem;
 }
 .dm-sheet {
   width: 100%;
@@ -2387,7 +2481,7 @@ html.staff .dialog .btn.primary {
   margin: auto auto 0;
   padding: 0;
   border: 0;
-  border-radius: 18px 18px 0 0;
+  border-radius: 0;
   background: var(--paper);
   color: var(--blue);
   box-shadow: var(--shadow);
@@ -2397,7 +2491,7 @@ html.staff .dialog .btn.primary {
 @media (min-width: 600px) {
   .dm-sheet {
     margin: auto;
-    border-radius: 18px;
+    border-radius: 0;
   }
 }
 .dm-sheet::backdrop {
@@ -2425,7 +2519,7 @@ html.staff .dialog .btn.primary {
   width: 44px;
   height: 44px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--cream);
   color: var(--blue);
   font-size: 1.5rem;
@@ -2459,7 +2553,7 @@ html.staff .dialog .btn.primary {
   min-height: 44px;
   padding: 0.4rem 0.85rem;
   border: 1.5px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--paper);
   cursor: pointer;
 }
@@ -2510,9 +2604,9 @@ html.staff .dialog .btn.primary {
   width: 100%;
   min-height: 48px;
   border: 0;
-  border-radius: 999px;
-  background: var(--blue);
-  color: var(--paper);
+  border-radius: 0;
+  background: var(--naranja);
+  color: var(--blue);
   font: inherit;
   font-weight: 600;
 }
@@ -2537,23 +2631,64 @@ html.staff .dialog .btn.primary {
   position: sticky;
   bottom: 0;
   z-index: 3;
-  padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom));
-  background: linear-gradient(to top, var(--cream) 70%, transparent);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.5rem calc(50% - 50vw) 0;
+  padding: 0.75rem max(1.25rem, calc((100vw - var(--main-w)) / 2 + 1.25rem))
+    calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--blue);
+  color: #fff;
+  --focus: #fff;
 }
 .pk-bar .dm-cta {
-  box-shadow: var(--shadow);
+  box-shadow: none;
 }
+.pk-bar-text {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.pk-bar-sum {
+  font-size: 1.05rem;
+}
+
+.pk-bar-sub {
+  font-size: 0.9rem;
+  opacity: 0.88;
+}
+
+.pk-bar-btn {
+  flex: none;
+  min-height: 48px;
+  padding: 0.5rem 1.25rem;
+  border: 0;
+  background: var(--naranja);
+  color: var(--blue);
+  font: 600 1.05rem var(--sans);
+  cursor: pointer;
+}
+
+.pk-bar-btn:hover {
+  background: var(--naranja-2);
+}
+
 .pk-mine {
   list-style: none;
-  margin: 0 0 1rem;
+  margin: 1.25rem 0 0;
   padding: 0;
 }
 .pk-mine-link {
-  display: block;
-  padding: 0.6rem 0.9rem;
-  border-radius: 12px;
-  background: var(--blue);
-  color: var(--paper);
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0;
+  background: var(--luz);
+  color: var(--blue);
   font-weight: 600;
   text-decoration: none;
 }
@@ -2612,10 +2747,10 @@ html.staff .dialog .btn.primary {
   gap: 0.25rem;
 }
 .pk-qty button {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--cream);
   color: var(--blue);
   font: inherit;
@@ -2648,7 +2783,7 @@ html.staff .dialog .btn.primary {
   white-space: nowrap;
 }
 .pk-later select {
-  min-height: 32px;
+  min-height: 44px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -2669,7 +2804,7 @@ html.staff .dialog .btn.primary {
   min-height: 44px;
   padding: 0.5rem 0.75rem;
   border: 1.5px solid var(--line-strong);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--paper);
   color: var(--blue);
   font: inherit;
@@ -2683,6 +2818,10 @@ html.staff .dialog .btn.primary {
   font-size: 0.9rem;
   font-weight: 400;
 }
+.pk-page {
+  padding-top: 1.25rem;
+}
+
 .pk-page .pk-lines {
   padding: 0;
   margin-bottom: 0.75rem;
@@ -2693,7 +2832,7 @@ html.staff .dialog .btn.primary {
 }
 .pk-status {
   padding: 1rem;
-  border-radius: 14px;
+  border-radius: 0;
   background: var(--paper);
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
@@ -2756,7 +2895,7 @@ html.staff .dialog .btn.primary {
   flex: 1;
   min-height: 44px;
   border: 1.5px solid var(--blue);
-  border-radius: 999px;
+  border-radius: 0;
   background: transparent;
   color: var(--blue);
   font: inherit;
@@ -3062,4 +3201,8 @@ html.staff .dialog .btn.primary {
 }
 .lk-saved {
   color: var(--ok);
+}
+
+html.staff .btn.small {
+  min-height: 40px;
 }

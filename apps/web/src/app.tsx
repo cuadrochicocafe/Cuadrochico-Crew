@@ -1,7 +1,7 @@
 import type { Menu, Settings } from '@cuadrochico/core';
 import { useEffect, useState } from 'preact/hooks';
 import { api, apiErrorMessage, toApiError } from './api';
-import { contactLink, endDot, toCoreSettings } from './lib';
+import { contactLink, endDot, homeUrl, toCoreSettings } from './lib';
 import { AdminPage } from './pages/AdminPage';
 import { MenuPage } from './pages/MenuPage';
 import { OrderPage } from './pages/OrderPage';
@@ -54,8 +54,9 @@ export function App() {
       <a class="skip" href="#main">
         Saltar al contenido
       </a>
-      <header class="site-header">
+      <header class={route.name === 'order-flow' ? 'site-header wide' : 'site-header'}>
         <a
+          class="site-logo"
           href={home}
           onClick={(e) => {
             if (route.name === 'order-flow') return;
@@ -65,18 +66,14 @@ export function App() {
         >
           <img src="/logo_cuadrochico.svg" alt="Cuadrochico" width={160} height={42} />
         </a>
-        {route.name === 'menu' || route.name === 'pickup' ? (
-          <p class="tagline">
-            Café de especialidad · <span class="hand">Monterrey</span>
-          </p>
-        ) : (
-          <p class="tagline">
-            Pedidos de mayoreo · <span class="hand">todo frío</span>
-          </p>
-        )}
+        <a class="site-home" href={homeUrl()}>
+          Inicio
+        </a>
       </header>
-      <main id="main">
-        {route.name === 'menu' && <MenuPage />}
+      <main id="main" class={route.name === 'order-flow' ? 'wide' : undefined}>
+        {route.name === 'menu' && (
+          <MenuPage settings={catalog.status === 'ready' ? catalog.settings : undefined} />
+        )}
         {route.name === 'pickup' && (
           <PickupPage
             code={route.code}
