@@ -4,7 +4,7 @@ Versiones con [semver](https://semver.org/lang/es/): **mayor** si cambia algo qu
 hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las tres partes del monorepo
 (`packages/core`, `apps/api`, `apps/web`) llevan la misma versión.
 
-## 1.19.0 · fotos en los dos menús
+## 1.20.0 · fotos en los dos menús
 
 **Para clientes**
 
@@ -18,6 +18,26 @@ hacer distinto, **menor** para funciones nuevas, **parche** para arreglos. Las t
 - Se enlazan por el **nombre del producto** en `packages/core/src/photos.ts` (sin acentos ni mayúsculas), así que
   sirven igual para el POS y para mayoreo. Una foto puede servir a varios productos parecidos.
 - Sin foto todavía: la temporada (Corn Bliss Latte, Nevado de Guayaba), Limonada, sándwiches y pan.
+
+## 1.19.0 · cuadrochicocafe.com es la home de Cuadrochico
+
+- La página de enlaces pasa a ser la home. Arriba va el logo en grande sobre el azul de la barra, si hoy está
+  abierto, cerrado o es feriado, y el botón naranja «Pedir para recoger», que lleva a /menu. Cuando está abierto,
+  el aviso se pone amarillo, como el rótulo prendido.
+- Debajo de la foto de las latas: «Las frías para llevar te las sellamos en lata, aquí en la barra».
+- «De temporada» toma las bebidas de la sección del POS que se llama «temporada», con su precio. Si una se acaba,
+  dice «Se acabó por hoy». Si la sección no existe o el menú falla, esa parte no sale.
+- «Para tu evento» lee de la configuración el mínimo de bebidas y los descuentos de mayoreo (hoy 6, 12 y 24).
+- «Ven a la barra» trae la dirección, el horario de la semana, la foto de la fachada, cómo llegar, la tarjeta de
+  lealtad, Instagram y TikTok.
+- El horario de la home sale de `storeHours` en la configuración (el de la ficha de Google). Mientras no se llene,
+  usa el de pick-up. Las horas de pick-up y mayoreo no cambian.
+- Los enlaces se siguen editando en /admin, con los mismos ids, y cada clic sigue contando por /ir/ID. Menú,
+  mayoreo, cómo llegar, lealtad y redes tienen lugar fijo; cualquier otro enlace sale en «Ven a la barra».
+- Si se cae la base de datos, la home abre igual con ligas directas, y /ir/ID regresa a la home en vez de dar error.
+- Al compartir la liga sale la foto de las latas. Google recibe los datos de la cafetería (dirección, horario y
+  redes) y hay un robots.txt.
+- Las fotos van en WebP (de 14 a 80 KB) y solo se carga la letra Outfit. Sin JavaScript.
 
 ## 1.18.0 · números: margen por producto, matriz del menú, histórico y resumen semanal
 

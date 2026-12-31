@@ -75,7 +75,7 @@ Igual que mayoreo, pero inmediato:
   Sin texto encima (lo pone la página).
 - Fotos de **categoría** o ambiente (barra, sándwich partido, vaso en mano) para portadas, en horizontal 16:9.
 - Sirven también para mayoreo: las 8 bebidas de mayoreo son parte del menú.
-- **Hecho (1.19.0):** 22 fotos ya están en los dos menús, enlazadas por nombre en `packages/core/src/photos.ts`.
+- **Hecho (1.20.0):** 22 fotos ya están en los dos menús, enlazadas por nombre en `packages/core/src/photos.ts`.
   Faltan: la temporada (Corn Bliss Latte, Nevado de Guayaba), Limonada, sándwiches y pan.
 - Por producto, un texto: **descripción de 1–2 líneas**, ingredientes principales y alérgenos (nueces en
   leche de almendra, gluten en pan, lácteos). Se puede llenar en una pestaña nueva del Sheet del catálogo
