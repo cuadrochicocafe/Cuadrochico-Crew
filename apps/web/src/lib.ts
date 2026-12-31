@@ -81,3 +81,11 @@ export function contactLink(s: Pick<Settings, 'contact'>): { href: string; label
     label: `Escríbenos por Instagram (@${s.contact.instagram})`,
   };
 }
+
+/**
+ * La home de Cuadrochico (cuadrochicocafe.com). La app vive en pedidos.<dominio>, así que la home es el mismo
+ * dominio sin «pedidos.»; en cualquier otro lado (local, pruebas) el Worker la sirve en /enlaces.
+ */
+export function homeUrl(host: string = location.host): string {
+  return host.startsWith('pedidos.') ? `https://${host.slice('pedidos.'.length)}/` : '/enlaces';
+}

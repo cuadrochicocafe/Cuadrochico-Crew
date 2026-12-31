@@ -9,7 +9,9 @@ import {
   type PublicItem,
   type PublicMenu,
   photoFor,
+  type Settings,
   selectionTotal,
+  todayStatus,
   toggleChoice,
 } from '@cuadrochico/core';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -226,7 +228,8 @@ function Item({ item, onOpen }: { item: PublicItem; onOpen: (id: string) => void
 
 const TZ = 'America/Monterrey';
 
-export function MenuPage() {
+/** `settings` llega cuando ya cargó el catálogo: con él se dice si hoy está abierto (el mismo aviso de la home). */
+export function MenuPage({ settings }: { settings?: Settings }) {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [openId, setOpenId] = useState<string | null>(null);
   const [cart, setCartState] = useState<PickupCartLine[]>(loadCart);
@@ -285,17 +288,21 @@ export function MenuPage() {
   const units = cartUnits(cart);
   const cartTotal = priceCart(cart, state.menu).reduce((s, l) => s + l.lineCents, 0);
   // La ficha usa el producto del menú más reciente: si se agota mientras está abierta, se ve ahí mismo.
+  const today = settings ? todayStatus(new Date(), settings) : null;
   const open = openId ? sections.flatMap((x) => x.items).find((it) => it.id === openId) : undefined;
   return (
     <section class="dm" aria-labelledby="dm-title">
-      <h1 id="dm-title" class="dm-title">
-        Menú
-      </h1>
-      <p class="dm-note">
-        {pickup
-          ? 'Pide y paga aquí para recogerlo hoy en la barra. Lo que ves está disponible ahorita; se actualiza solo.'
-          : 'Lo que ves está disponible ahorita en la barra; se actualiza solo.'}
-      </p>
+      <div class="dm-top band">
+        {today && <p class={today.state === 'open' ? 'dm-st on' : 'dm-st'}>{today.text}</p>}
+        <h1 id="dm-title" class="dm-title">
+          Menú
+        </h1>
+        <p class="dm-note">
+          {pickup
+            ? 'Lo que ves está en la barra ahorita y se actualiza solo. Pide y paga aquí, y pasa por él hoy.'
+            : 'Lo que ves está en la barra ahorita y se actualiza solo.'}
+        </p>
+      </div>
       {mine.length > 0 && (
         <ul class="pk-mine">
           {mine.map((m) => (
@@ -341,8 +348,14 @@ export function MenuPage() {
       )}
       {pickup && units > 0 && !checkout && (
         <div class="pk-bar">
-          <button type="button" class="dm-cta" onClick={() => setCheckout(true)}>
-            Ver pedido · {units} {units === 1 ? 'pieza' : 'piezas'} · {formatMXN(cartTotal)}
+          <p class="pk-bar-text">
+            <strong class="pk-bar-sum">
+              {units} {units === 1 ? 'pieza' : 'piezas'} · {formatMXN(cartTotal)}
+            </strong>
+            <span class="pk-bar-sub">Pasas por él hoy a la barra</span>
+          </p>
+          <button type="button" class="pk-bar-btn" onClick={() => setCheckout(true)}>
+            Ver pedido
           </button>
         </div>
       )}

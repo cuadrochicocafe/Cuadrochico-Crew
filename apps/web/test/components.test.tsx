@@ -10,6 +10,7 @@ import {
 } from '@cuadrochico/core';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/preact';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { homeUrl } from '../src/lib';
 import { addLine, quoteCart } from '../src/order/cart';
 import { AdminPage, ConfigPanel } from '../src/pages/AdminPage';
 import { MenuPage } from '../src/pages/MenuPage';
@@ -243,12 +244,25 @@ describe('tienda', () => {
     }
   });
 
+  it('arriba van el mínimo y los descuentos de la configuración, como en la home', () => {
+    render(<ShopFlow menu={menu} settings={settings} />);
+    expect(screen.getByRole('heading', { name: 'Bebidas frías para tu evento' })).toBeTruthy();
+    expect(document.body.textContent).toContain(`Desde ${settings.minDrinks} bebidas`);
+    const tiers = screen.getByLabelText('Descuentos por número de bebidas');
+    expect(
+      within(tiers)
+        .getAllByRole('term')
+        .map((t) => t.textContent),
+    ).toEqual(settings.discountTiers.map((t) => `${t.minDrinks}+`));
+    expect(tiers.textContent).toContain(`${settings.discountTiers[0]?.percent}\u00a0% menos`);
+  });
+
   it('muestra el catálogo, agrega desde la hoja y el total aparece antes de pedir datos', async () => {
     render(<ShopFlow menu={menu} settings={settings} />);
     expect(screen.queryByRole('button', { name: /Ver pedido/ })).toBeNull();
     await addTonic();
-    const bar = screen.getByRole('button', { name: /Ver pedido/ });
-    expect(bar.textContent).toContain('$');
+    const bar = screen.getByRole('button', { name: /Ver pedido/ }).closest('.cart-bar');
+    expect(bar?.textContent).toContain('6 bebidas · $');
     expect(screen.queryByLabelText('Nombre')).toBeNull();
     expect(document.body.textContent).toContain('agrega 6 y obtén 10 %');
   });
@@ -729,6 +743,34 @@ describe('MenuPage', () => {
     expect(await screen.findByText(/no está disponible en este momento/)).toBeTruthy();
   });
 
+  it('dice si hoy está abierto, cerrado o es feriado con el horario del local, como la home', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      // Lunes 28 de diciembre, 10:00 en Monterrey.
+      vi.setSystemTime(new Date('2026-12-28T16:00:00Z'));
+      stub(menuBody);
+      render(<MenuPage settings={settings} />);
+      const open = await screen.findByText('Abierto hasta las 21:00');
+      expect(open.className).toBe('dm-st on');
+      cleanup();
+      // Nochebuena: cerrado todo el día.
+      vi.setSystemTime(new Date('2026-12-24T16:00:00Z'));
+      stub(menuBody);
+      render(<MenuPage settings={settings} />);
+      const holiday = await screen.findByText(/Hoy cerramos por/);
+      expect(holiday.className).toBe('dm-st');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('sin la configuración todavía no dice nada del horario', async () => {
+    stub(menuBody);
+    const { container } = render(<MenuPage />);
+    await screen.findByRole('button', { name: /Latte/ });
+    expect(container.querySelector('.dm-st')).toBeNull();
+  });
+
   it('tiene su propia dirección', () => {
     expect(matchRoute('/menu')).toEqual({ name: 'menu' });
     expect(matchRoute('/menu/')).toEqual({ name: 'menu' });
@@ -787,5 +829,13 @@ describe('SalesPanel', () => {
     expect(screen.getByText(/1 tickets todavía sin productos leídos/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '28 días' }));
     await waitFor(() => expect(String(f.mock.calls.at(-1)?.[0])).toContain('days=28'));
+  });
+});
+
+describe('enlace a la home', () => {
+  it('desde pedidos.<dominio> va a la home del dominio; en local, a /enlaces', () => {
+    expect(homeUrl('pedidos.cuadrochicocafe.com')).toBe('https://cuadrochicocafe.com/');
+    expect(homeUrl('127.0.0.1:8787')).toBe('/enlaces');
+    expect(homeUrl('localhost:5173')).toBe('/enlaces');
   });
 });
